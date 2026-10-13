@@ -1,84 +1,27 @@
-// Detailed Bar Graph
-
-// For current month / monthly spending page
-
-/*
-Information needed
-
-limits of each genre
-amount spent in each genre
-
-UI
-
-Animate to slide open on creation or rebuild of this widget
-
-have certain length for whole bar
-
-totalLength
-
-totalLengthMoney = for each genre, += (amountSpent > limit ? amountSpent : limit)
-
-perDollarLength = totalLength / totalLengthMoney
-
-
-Row(for each genre, 
-
-Container(width: (amountSpent > limit ? limit : amountSpent )* perDollarLength)
-Container(width: (amountSpent == limit ? 0 : abs(amountSpent - limit)) * perDollarLength, redOutline and filled if amountSpent - limit > 0, colored outline and empty otherwise)
-
-
-Row (for each genre, colored dot with amountSpent after)
-
-
-
-*/
-
-// Simple Bar Graph
-
-// For all other months in spending overview pages
-
-/*
-Information needed
-
-amount spent in each genre
-
-Need perDollarLength depending on other months from spendingOverviewPage
-
-UI
-
-Animate to slide open on creation or rebuild of this widget
-
-Row (for each genre,
-
-Container(width: amountSpent * perDollarLength)
-
-
-
-\
-*/
-
-// FutureBarGraph
-
-// need limits in each genre
-
-// Grayed out version of graph with only limits
-
 import 'dart:math';
 
+import 'package:budgie/models/transaction_models.dart';
 import 'package:budgie/utils/centre.dart';
+import 'package:budgie/utils/repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sizer/sizer.dart';
 
 class BarGraphBoxes extends StatefulWidget {
-  const BarGraphBoxes({super.key});
+  final MonthTransactions monthInfo;
+  final double perDollarWidth;
+
+  const BarGraphBoxes({super.key, required this.monthInfo, required this.perDollarWidth});
 
   @override
   State<BarGraphBoxes> createState() => _BarGraphBoxesState();
 }
 
 class _BarGraphBoxesState extends State<BarGraphBoxes> with TickerProviderStateMixin {
-  late final AnimationController controller = AnimationController(duration: const Duration(milliseconds: 1000), vsync: this);
+  late final AnimationController controller = AnimationController(
+    duration: const Duration(milliseconds: 1000),
+    vsync: this,
+  );
   late final Animation<double> animation = CurvedAnimation(parent: controller, curve: Curves.fastLinearToSlowEaseIn);
 
   @override
@@ -95,111 +38,168 @@ class _BarGraphBoxesState extends State<BarGraphBoxes> with TickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: animation,
-      builder: (context, child) {
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: SizedBox(width: 85.w * animation.value, child: child),
-        );
-      },
-      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: barGraphBoxes()),
+    return Column(
+      children: [
+        AnimatedBuilder(
+          animation: animation,
+          builder: (context, child) {
+            return ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(width: Centre.maxBarGraphWidth * animation.value, child: child),
+            );
+          },
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              for (FixedCost fixedCost in widget.monthInfo.fixedCosts ?? [])
+                Container(
+                  height: 2.h,
+                  width: fixedCost.amount * widget.perDollarWidth,
+                  color: Color.fromARGB(
+                    255,
+                    Random(fixedCost.amount.toInt()).nextInt(156) + 50,
+                    Random(fixedCost.amount.toInt()).nextInt(156) + 50,
+                    Random(fixedCost.amount.toInt()).nextInt(156) + 50,
+                  ),
+                ),
+
+              for (CategoryTransactions categoryInfo in widget.monthInfo.categories)
+                !categoryInfo.category.isExpense
+                    ? SizedBox()
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            height: 2.h,
+                            width:
+                                (categoryInfo.total > categoryInfo.limit ? categoryInfo.total : categoryInfo.limit) *
+                                widget.perDollarWidth,
+
+                            decoration: BoxDecoration(color: Color(categoryInfo.category.color)),
+                            child: categoryInfo.total > categoryInfo.limit
+                                ? CustomPaint(
+                                    painter: DiagonalStripesPainter(
+                                      color: const Color.fromARGB(255, 242, 91, 80),
+                                      spacing: 16,
+                                      lineWidth: 2,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                          Container(
+                            height: 2.h,
+                            width:
+                                (categoryInfo.total >= categoryInfo.limit
+                                    ? 0
+                                    : categoryInfo.limit - categoryInfo.total) *
+                                widget.perDollarWidth,
+                            child: CustomPaint(
+                              painter: DotPatternPainter(
+                                dotColor: Color(categoryInfo.category.color),
+                                spacing: 16,
+                                radius: 2,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+            ],
+          ),
+        ),
+        SizedBox(height: 1.h),
+        SizedBox(
+          width: 90.w,
+          child: Wrap(
+            spacing: 3.w,
+            runSpacing: 0.4.h,
+            children: [
+              for (FixedCost fixedCost in widget.monthInfo.fixedCosts ?? [])
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      height: 0.6.h,
+                      width: 0.6.h,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(9),
+                        color: Color.fromARGB(
+                          255,
+                          Random(fixedCost.amount.toInt()).nextInt(156) + 50,
+                          Random(fixedCost.amount.toInt()).nextInt(156) + 50,
+                          Random(fixedCost.amount.toInt()).nextInt(156) + 50,
+                        ),
+                      ),
+
+                      margin: EdgeInsets.only(right: 1.w),
+                    ),
+                    Text("\$${fixedCost.amount}"),
+                  ],
+                ),
+              for (CategoryTransactions categoryInfo in widget.monthInfo.categories)
+                !categoryInfo.category.isExpense
+                    ? SizedBox()
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            height: 0.6.h,
+                            width: 0.6.h,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(9),
+                              color: Color(categoryInfo.category.color),
+                            ),
+
+                            margin: EdgeInsets.only(right: 1.w),
+                          ),
+                          Text("\$${categoryInfo.total}"),
+                        ],
+                      ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
 
-List<Widget> barGraphBoxes() {
-  List<Widget> boxes = [];
+class DotPatternPainter extends CustomPainter {
+  const DotPatternPainter({required this.dotColor, this.spacing = 16, this.radius = 2});
+  final Color dotColor;
+  final double spacing;
+  final double radius;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = dotColor
+      ..style = PaintingStyle.fill;
+    for (double y = spacing / 2; y < size.height; y += spacing) {
+      for (double x = spacing / 2; x < size.width; x += spacing) {
+        canvas.drawCircle(Offset(x, y), radius, paint);
+      }
+    }
+  }
 
-  boxes.add(Container(height: 2.h, width: 18.w, color: Centre.colors[Random().nextInt(18)]));
-  boxes.add(Container(height: 2.h, width: 15.w, color: Centre.colors[Random().nextInt(18)]));
-  boxes.add(Container(height: 2.h, width: 10.w, color: Centre.colors[Random().nextInt(18)]));
-  boxes.add(
-    Container(
-      height: 2.h,
-      width: 12.w,
-      decoration: BoxDecoration(
-        border: Border.all(color: Centre.colors[Random().nextInt(18)], width: 0.5.w),
-      ),
-    ),
-  );
-  boxes.add(Container(height: 2.h, width: 30.w, color: Centre.colors[Random().nextInt(18)]));
-  return boxes;
+  @override
+  bool shouldRepaint(covariant DotPatternPainter oldDelegate) =>
+      dotColor != oldDelegate.dotColor || spacing != oldDelegate.spacing || radius != oldDelegate.radius;
 }
 
-List<Widget> barGraphLegend() {
-  List<Widget> keys = [];
+class DiagonalStripesPainter extends CustomPainter {
+  const DiagonalStripesPainter({required this.color, this.spacing = 16, this.lineWidth = 2});
+  final Color color;
+  final double spacing;
+  final double lineWidth;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = lineWidth;
+    for (double x = -size.height; x < size.width; x += spacing) {
+      canvas.drawLine(Offset(x, size.height), Offset(x + size.height, 0), paint);
+    }
+  }
 
-  keys.add(
-    Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          height: 0.6.h,
-          width: 0.6.h,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), color: Centre.colors[Random().nextInt(18)]),
-
-          margin: EdgeInsets.only(right: 1.w),
-        ),
-        Text("\$570.23"),
-      ],
-    ),
-  );
-  keys.add(
-    Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          height: 0.6.h,
-          width: 0.6.h,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), color: Centre.colors[Random().nextInt(18)]),
-          margin: EdgeInsets.only(right: 1.w),
-        ),
-        Text("\$57.23"),
-      ],
-    ),
-  );
-  keys.add(
-    Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          height: 0.6.h,
-          width: 0.6.h,
-          decoration: BoxDecoration(color: Centre.colors[Random().nextInt(18)], borderRadius: BorderRadius.circular(9)),
-          margin: EdgeInsets.only(right: 1.w),
-        ),
-        Text("\$657.23"),
-      ],
-    ),
-  );
-  keys.add(
-    Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          height: 0.6.h,
-          width: 0.6.h,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), color: Centre.colors[Random().nextInt(18)]),
-          margin: EdgeInsets.only(right: 1.w),
-        ),
-        Text("\$357.23"),
-      ],
-    ),
-  );
-  keys.add(
-    Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          height: 0.6.h,
-          width: 0.6.h,
-          decoration: BoxDecoration(color: Centre.colors[Random().nextInt(18)], borderRadius: BorderRadius.circular(9)),
-          margin: EdgeInsets.only(right: 1.w),
-        ),
-        Text("\$357.23"),
-      ],
-    ),
-  );
-  return keys;
+  @override
+  bool shouldRepaint(covariant DiagonalStripesPainter oldDelegate) =>
+      color != oldDelegate.color || spacing != oldDelegate.spacing || lineWidth != oldDelegate.lineWidth;
 }

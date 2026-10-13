@@ -1,6 +1,6 @@
 import 'package:aligned_dialog/aligned_dialog.dart';
 import 'package:budgie/blocs/cubits.dart';
-import 'package:budgie/screens/landing_pageview.dart';
+import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -21,7 +21,6 @@ class YearPickerMenuState extends State<YearPickerMenu> with SingleTickerProvide
 
   late AnimationController controller;
   late Animation<double> heightAnimation;
-  late DateTime selectedDate;
   late List<int> yearsToScroll;
 
   @override
@@ -31,7 +30,6 @@ class YearPickerMenuState extends State<YearPickerMenu> with SingleTickerProvide
     heightAnimation = CurvedAnimation(parent: controller, curve: Curves.easeInOut);
     // Generate list of years
     yearsToScroll = List<int>.generate(widget.endYear - widget.startYear + 1, (index) => widget.startYear + index);
-    selectedDate = DateTime(widget.initialYear);
     int initialIndex = yearsToScroll.indexOf(widget.initialYear);
     scrollController = FixedExtentScrollController(initialItem: initialIndex != -1 ? initialIndex : 0);
   }
@@ -103,9 +101,9 @@ class YearPickerMenuState extends State<YearPickerMenu> with SingleTickerProvide
                           diameterRatio: 1.2,
                           physics: const FixedExtentScrollPhysics(), // Snaps perfectly to items
                           onSelectedItemChanged: (index) {
-                            setState(() {
-                              selectedDate = DateTime(yearsToScroll[index]);
-                            });
+                            context.read<SpendingOverviewBloc>().add(
+                              ListOverviewYearChange(year: yearsToScroll[index]),
+                            );
                           },
 
                           childDelegate: ListWheelChildBuilderDelegate(
@@ -127,7 +125,11 @@ class YearPickerMenuState extends State<YearPickerMenu> with SingleTickerProvide
 
                 child: Row(
                   children: [
-                    Text(selectedDate.year.toString(), style: Centre.semiTitle2Text),
+                    BlocBuilder<SpendingOverviewBloc, SpendingOverviewState>(
+                      builder: (_, state) {
+                        return Text((state as ListOverviewState).yearSelected.toString(), style: Centre.semiTitle2Text);
+                      },
+                    ),
                     SizedBox(width: 3.w),
                     RotationTransition(
                       turns: Tween(begin: 0.0, end: 0.5).animate(heightAnimation),

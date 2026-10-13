@@ -1,140 +1,64 @@
-/*
-Actions
-
-Add monthly expense
-
-
-Information Needed
-
-soFarSpent query
-monthlyBudget query 
-^^^ need limits of genres as well as total budget(includes fixed but dont need fixed number)
-incomeTxns query
-expenseTxns query
-^^^  sort into lists based on the genre 
-^^^ blocs state will give out the genres and their colors, as well as a dictionary, key: genre, value: list of expenses
-
-
-UI
-BlocBuilder at top for when an expense gets added for that month, update whole page
-
-Column
-
-Row(Text(currentMonth), Text(soFarSpentQuery + " of " + monthlyBudgetQuery))
-
-DetailedBarGraph
-
-Container(Text(Income), list incomes using incomeTxnsQuery)
-
-Text(Expenses)
-
->> Container for each genre using genresPresent Query 
-
-Container(color: genreColor, Text(genreName), list of expenses)
-
-*/
 import 'dart:math';
 
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/spending_overview_bloc.dart';
+import 'package:budgie/models/transaction_models.dart';
 import 'package:budgie/utils/centre.dart';
+import 'package:budgie/utils/repository.dart';
 import 'package:budgie/widgets/dialogs/add_edit_expense_dialog.dart';
 import 'package:budgie/widgets/dialogs/view_category_expenses_dialog.dart';
 import 'package:budgie/widgets/spending_overview/bar_graphs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 import 'package:staggered_grid_view/flutter_staggered_grid_view.dart';
 
-typedef CategoryInfo = ({
-  String categoryName,
-  double categoryTotal,
-  double categoryCurrent,
-  List<Expense> expenseList,
-  Color color,
-});
-
 class MonthlySpendingOverview extends StatelessWidget {
-  final String month;
-  MonthlySpendingOverview({super.key, required this.month});
-
-  final List<CategoryInfo> catInfoList = [
-    (
-      categoryName: "Groceries",
-      categoryCurrent: 200.00,
-      categoryTotal: 300.00,
-      expenseList: [
-        (name: "superstore", value: 60.45, date: DateTime.now(), category: "Groceries", isExpense: true),
-        (name: "walmart", value: 120.45, date: DateTime.now(), category: "Groceries", isExpense: true),
-        (name: "superstore", value: 60.45, date: DateTime.now(), category: "Groceries", isExpense: true),
-        (name: "walmart", value: 120.45, date: DateTime.now(), category: "Groceries", isExpense: true),
-        (name: "superstore", value: 60.45, date: DateTime.now(), category: "Groceries", isExpense: true),
-        (name: "superstore", value: 60.45, date: DateTime.now(), category: "Groceries", isExpense: true),
-        (name: "superstore", value: 60.45, date: DateTime.now(), category: "Groceries", isExpense: true),
-        (name: "superstore", value: 60.45, date: DateTime.now(), category: "Groceries", isExpense: true),
-        (name: "superstore", value: 60.45, date: DateTime.now(), category: "Groceries", isExpense: true),
-        (name: "superstore", value: 60.45, date: DateTime.now(), category: "Groceries", isExpense: true),
-        (name: "superstore", value: 60.45, date: DateTime.now(), category: "Groceries", isExpense: true),
-      ],
-      color: Centre.colors[Random().nextInt(54)],
-    ),
-    (
-      categoryName: "Entertainment",
-      categoryCurrent: 400.00,
-      categoryTotal: 500.00,
-      expenseList: [
-        (name: "headphonssssses", value: 60.45, date: DateTime.now(), category: "Entertainment", isExpense: true),
-        (name: "movies", value: 120.45, date: DateTime.now(), category: "Entertainment", isExpense: true),
-        (name: "adhesives", value: 120.45, date: DateTime.now(), category: "Entertainment", isExpense: true),
-        (name: "headphones", value: 60.45, date: DateTime.now(), category: "Entertainment", isExpense: true),
-        (name: "movies", value: 120.45, date: DateTime.now(), category: "Entertainment", isExpense: true),
-      ],
-      color: Centre.colors[Random().nextInt(54)],
-    ),
-    (
-      categoryName: "House",
-      categoryCurrent: 76.00,
-      categoryTotal: 120.00,
-      expenseList: [
-        (name: "detergent", value: 60.45, date: DateTime.now(), category: "House", isExpense: true),
-        (name: "soap", value: 120.45, date: DateTime.now(), category: "House", isExpense: true),
-        (name: "vacuum", value: 60.45, date: DateTime.now(), category: "House", isExpense: true),
-        (name: "dryer sheets", value: 120.45, date: DateTime.now(), category: "House", isExpense: true),
-        (name: "dishes", value: 60.45, date: DateTime.now(), category: "House", isExpense: true),
-      ],
-      color: Centre.colors[Random().nextInt(54)],
-    ),
-    (
-      categoryName: "Gas",
-      categoryCurrent: 40.00,
-      categoryTotal: 150.00,
-      expenseList: [
-        (name: "fill up", value: 60.45, date: DateTime.now(), category: "Gas", isExpense: true),
-        (name: "fill", value: 120.45, date: DateTime.now(), category: "Gas", isExpense: true),
-        (name: "fill up", value: 60.45, date: DateTime.now(), category: "Gas", isExpense: true),
-      ],
-      color: Centre.colors[Random().nextInt(54)],
-    ),
-    (
-      categoryName: "Junk Food",
-      categoryCurrent: 30.00,
-      categoryTotal: 80.00,
-      expenseList: [
-        (name: "chips", value: 60.45, date: DateTime.now(), category: "Junk Food", isExpense: true),
-        (name: "ice cream", value: 120.45, date: DateTime.now(), category: "Junk Food", isExpense: true),
-        (name: "boba", value: 120.45, date: DateTime.now(), category: "Junk Food", isExpense: true),
-        (name: "sushi + boba", value: 120.45, date: DateTime.now(), category: "Junk Food", isExpense: true),
-        (name: "chips", value: 120.45, date: DateTime.now(), category: "Junk Food", isExpense: true),
-      ],
-      color: Centre.colors[Random().nextInt(54)],
-    ),
-  ];
+  final MonthTransactions monthInfo;
+  final double perDollarWidth;
+  const MonthlySpendingOverview({super.key, required this.monthInfo, required this.perDollarWidth});
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       bottom: false,
       child: Scaffold(
+        floatingActionButton: FloatingActionButton(
+          backgroundColor: Centre.secondaryColor,
+          elevation: 5,
+          shape: const CircleBorder(),
+          onPressed: () async {
+            List<Category> categories = await context.read<BudgieDatabase>().fetchCategories();
+            List<Category> expenseCategories = categories.where((item) => item.isExpense).toList();
+            List<Category> incomeCategories = categories.where((item) => !item.isExpense).toList();
+
+            if (!context.mounted) return;
+
+            showDialog(
+              context: context,
+              builder: (BuildContext dialogContext) {
+                return MultiBlocProvider(
+                  providers: [
+                    BlocProvider<AddExpenseCategoryBtnsCubit>(create: (context) => AddExpenseCategoryBtnsCubit(null)),
+                    BlocProvider<DatesSelectedCubit>(create: (context) => DatesSelectedCubit()),
+                    BlocProvider<IsIncomeToggleCubit>(create: (context) => IsIncomeToggleCubit()),
+                    BlocProvider<WarmModeToggleCubit>.value(value: context.read<WarmModeToggleCubit>()),
+                    BlocProvider<SpendingOverviewBloc>.value(value: context.read<SpendingOverviewBloc>()),
+                  ],
+                  child: AddEditExpenseDialog(
+                    editingExpense: null,
+                    expenseCategories: expenseCategories,
+                    incomeCategories: incomeCategories,
+                  ),
+                );
+              },
+            );
+          },
+          child: Icon(Icons.add, color: Centre.offWhite, size: 6.w),
+        ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.miniEndFloat,
         backgroundColor: Centre.bgColor,
         body: Padding(
           padding: EdgeInsetsGeometry.symmetric(vertical: 4.h, horizontal: 4.w),
@@ -149,20 +73,18 @@ class MonthlySpendingOverview extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(month, style: Centre.titleText),
+                        Text(DateFormat('MMMM').format(DateTime(2000, monthInfo.month)), style: Centre.titleText),
 
-                        Text("\$1700 of \$2200", style: Centre.semiTitleText),
+                        Text(
+                          "\$${monthInfo.totalExpenses / 100} of \$${monthInfo.totalLimit / 100}",
+                          style: Centre.semiTitleText,
+                        ),
                       ],
                     ),
                     SizedBox(height: 2.5.h),
 
-                    BarGraphBoxes(),
-                    SizedBox(height: 1.h),
+                    BarGraphBoxes(monthInfo: monthInfo, perDollarWidth: perDollarWidth),
 
-                    SizedBox(
-                      width: 90.w,
-                      child: Wrap(spacing: 3.w, runSpacing: 0.4.h, children: barGraphLegend()),
-                    ),
                     SizedBox(height: 3.h),
 
                     Divider(thickness: 0.1.h, color: Colors.white),
@@ -174,10 +96,42 @@ class MonthlySpendingOverview extends StatelessWidget {
                 child: ListView(
                   children: [
                     SizedBox(height: 2.5.h),
+                    if (monthInfo.fixedCosts == null)
+                      SizedBox()
+                    else ...[
+                      Padding(
+                        padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
+                        child: Text("Fixed Costs", style: Centre.semiTitleText),
+                      ),
+                      SizedBox(height: 1.h),
+                      Padding(
+                        padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
+                        child: SizedBox(
+                          width: 90.w,
+                          child: Wrap(
+                            spacing: 3.w,
+                            runSpacing: 0.4.h,
+                            children: [
+                              for (FixedCost fixedCost in monthInfo.fixedCosts!)
+                                Container(
+                                  padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(9),
+                                    border: Border.all(color: Colors.grey, width: 0.4.w),
+                                  ),
+                                  child: Text("${fixedCost.name}  \$${fixedCost.amount}", style: Centre.listText),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      SizedBox(height: 4.h),
+                    ],
 
                     Padding(
                       padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
-                      child: Text("Income", style: Centre.semiTitle2Text),
+                      child: Text("Income", style: Centre.semiTitleText),
                     ),
                     SizedBox(height: 1.h),
 
@@ -185,7 +139,26 @@ class MonthlySpendingOverview extends StatelessWidget {
                       padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
                       child: SizedBox(
                         width: 90.w,
-                        child: Wrap(spacing: 3.w, runSpacing: 0.4.h, children: incomeBoxes()),
+                        child: Wrap(
+                          spacing: 3.w,
+                          runSpacing: 0.4.h,
+                          children: [
+                            for (CategoryTransactions categoryTransactions in monthInfo.categories)
+                              if (!categoryTransactions.category.isExpense)
+                                for (Transaction txn in categoryTransactions.transactions)
+                                  Container(
+                                    padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(9),
+                                      border: Border.all(
+                                        color: Color(categoryTransactions.category.color),
+                                        width: 0.5.w,
+                                      ),
+                                    ),
+                                    child: Text("${txn.title}  \$${txn.value / 100}", style: Centre.listText),
+                                  ),
+                          ],
+                        ),
                       ),
                     ),
                     SizedBox(height: 4.h),
@@ -205,7 +178,7 @@ class MonthlySpendingOverview extends StatelessWidget {
                     StaggeredGridView.countBuilder(
                       shrinkWrap: true,
                       crossAxisCount: 2,
-                      itemCount: 5,
+                      itemCount: monthInfo.categories.where((cat) => cat.category.isExpense).toList().length,
                       physics: const NeverScrollableScrollPhysics(),
                       crossAxisSpacing: 3.w,
                       mainAxisSpacing: 2.h,
@@ -216,7 +189,11 @@ class MonthlySpendingOverview extends StatelessWidget {
                             BlocProvider<CategoryIsExpandedCubit>(create: (context) => CategoryIsExpandedCubit()),
                             BlocProvider<CategoryIsDescendingCubit>(create: (context) => CategoryIsDescendingCubit()),
                           ],
-                          child: CategoryExpenseBox(categoryInfo: catInfoList[index]),
+                          child: CategoryExpenseBox(
+                            categoryTransactions: monthInfo.categories
+                                .where((cat) => cat.category.isExpense)
+                                .toList()[index],
+                          ),
                         );
                       },
                     ),
@@ -231,26 +208,10 @@ class MonthlySpendingOverview extends StatelessWidget {
   }
 }
 
-List<Widget> incomeBoxes() {
-  List<Widget> incomeBoxes = [];
-  incomeBoxes.add(
-    Container(
-      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: Colors.white, width: 0.5.w),
-      ),
-      child: Text("GST Rebate  \$87.25", style: Centre.listText),
-    ),
-  );
-
-  return incomeBoxes;
-}
-
 class CategoryExpenseBox extends StatelessWidget {
-  final CategoryInfo categoryInfo;
+  final CategoryTransactions categoryTransactions;
 
-  const CategoryExpenseBox({super.key, required this.categoryInfo});
+  const CategoryExpenseBox({super.key, required this.categoryTransactions});
 
   @override
   Widget build(BuildContext context) {
@@ -269,7 +230,11 @@ class CategoryExpenseBox extends StatelessWidget {
             builder: (BuildContext dialogContext) {
               return BlocProvider<CategoryIsDescendingCubit>(
                 create: (context) => CategoryIsDescendingCubit(),
-                child: ViewCategoryExpensesDialog(expenseList: categoryInfo.expenseList),
+                child: ViewCategoryExpensesDialog(
+                  expenseList: categoryTransactions.transactions,
+                  categoryName: categoryTransactions.category.name,
+                  isExpense: categoryTransactions.category.isExpense,
+                ),
               );
             },
           );
@@ -280,7 +245,7 @@ class CategoryExpenseBox extends StatelessWidget {
           width: 44.w,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(9),
-            border: Border.all(color: categoryInfo.color, width: 0.5.w),
+            border: Border.all(color: Color(categoryTransactions.category.color), width: 0.5.w),
           ),
           child: Stack(
             children: [
@@ -320,7 +285,7 @@ class CategoryExpenseBox extends StatelessWidget {
                           children: [
                             Center(
                               child: Text(
-                                "\$${categoryInfo.categoryCurrent.toStringAsFixed(2)}",
+                                "\$${(categoryTransactions.total / 100).toStringAsFixed(2)}",
                                 style: Centre.listText.copyWith(
                                   fontSize: 14.5.sp,
                                   color: const Color.fromARGB(255, 233, 117, 109),
@@ -333,7 +298,9 @@ class CategoryExpenseBox extends StatelessWidget {
                               child: TweenAnimationBuilder<double>(
                                 tween: Tween<double>(
                                   begin: 0.0,
-                                  end: categoryInfo.categoryCurrent / categoryInfo.categoryTotal,
+                                  end: (categoryTransactions.total / categoryTransactions.limit) > 1
+                                      ? 1
+                                      : categoryTransactions.total / categoryTransactions.limit,
                                 ),
                                 duration: const Duration(milliseconds: 3500),
                                 curve: Curves.fastLinearToSlowEaseIn,
@@ -343,7 +310,7 @@ class CategoryExpenseBox extends StatelessWidget {
                                     value: value,
                                     strokeWidth: 4.w,
                                     strokeCap: StrokeCap.round,
-                                    color: categoryInfo.color,
+                                    color: Color(categoryTransactions.category.color),
                                     backgroundColor: Centre.navBarColor,
                                   ),
                                 ),
@@ -352,9 +319,9 @@ class CategoryExpenseBox extends StatelessWidget {
                           ],
                         ),
                         SizedBox(height: 1.5.h),
-                        Text(categoryInfo.categoryName, style: Centre.semiTitleText),
+                        Text(categoryTransactions.category.name, style: Centre.semiTitleText),
                         Text(
-                          "\$${(categoryInfo.categoryTotal - categoryInfo.categoryCurrent).toStringAsFixed(2)} remaining",
+                          "\$${((categoryTransactions.limit - categoryTransactions.total) / 100).clamp(0, double.infinity).toStringAsFixed(2)} remaining",
                           style: Centre.listText.copyWith(fontSize: 14.5.sp, color: Colors.lightGreen),
                         ),
                         AnimatedSize(
@@ -444,7 +411,7 @@ class CategoryExpenseBox extends StatelessWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
-                                    for (Expense expense in categoryInfo.expenseList.sublist(
+                                    for (Transaction expense in categoryTransactions.transactions.sublist(
                                       0,
                                       expandLevel == ExpandLevel.expanded ? null : 3,
                                     ))
@@ -453,7 +420,7 @@ class CategoryExpenseBox extends StatelessWidget {
                                         children: [
                                           Expanded(
                                             child: AutoSizeText(
-                                              expense.name,
+                                              expense.title,
                                               style: Centre.listText,
                                               maxLines: 1,
                                               minFontSize: 14.5.sp.roundToDouble(),
@@ -463,7 +430,7 @@ class CategoryExpenseBox extends StatelessWidget {
                                           ),
 
                                           SizedBox(width: 2.w),
-                                          Text("\$${expense.value.toStringAsFixed(2)}", style: Centre.listText),
+                                          Text("\$${(expense.value / 100).toStringAsFixed(2)}", style: Centre.listText),
                                         ],
                                       ),
                                     expandLevel == ExpandLevel.partial ? Icon(Icons.more_horiz, size: 4.w) : SizedBox(),

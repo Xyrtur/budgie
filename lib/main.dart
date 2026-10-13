@@ -1,4 +1,5 @@
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/repository.dart';
 import 'package:flutter/material.dart';
@@ -43,7 +44,7 @@ class BudgieApp extends StatelessWidget {
                   providers: [
                     BlocProvider<NavbarCubit>(create: (context) => NavbarCubit(PageSelected.Overview)),
                     BlocProvider<FABIconCubit>(create: (context) => FABIconCubit()),
-                    BlocProvider<SpendingGraphViewToggleCubit>(create: (context) => SpendingGraphViewToggleCubit()),
+                    BlocProvider<SpendingOverviewBloc>(create: (context) => SpendingOverviewBloc(db: repository)),
                     BlocProvider<WarmModeToggleCubit>(create: (context) => WarmModeToggleCubit()),
                     BlocProvider<TempTripRecordsCubit>(create: (context) => TempTripRecordsCubit()),
                   ],

@@ -101,13 +101,6 @@ class AddingDateRangeCubit extends Cubit<List<DateTime?>> {
   }
 }
 
-class TempIncludeFixedCubit extends Cubit<bool> {
-  TempIncludeFixedCubit() : super(false);
-  void toggle() {
-    emit(!state);
-  }
-}
-
 class WarmModeToggleCubit extends Cubit<bool> {
   WarmModeToggleCubit() : super(false);
   void toggle() {
@@ -129,56 +122,6 @@ class LiveBudgetTotalTrackerCubit extends Cubit<double> {
 
   void updateTotal({required double value}) {
     emit(value);
-  }
-}
-
-class SpendingGraphViewToggleCubit extends Cubit<bool> {
-  SpendingGraphViewToggleCubit() : super(false);
-
-  void toggle() {
-    emit(!state);
-  }
-}
-
-class SpendingCategoriesToggledCubit extends Cubit<List<String>> {
-  SpendingCategoriesToggledCubit()
-    : super([
-        "Groceries",
-        "Entertainment",
-        "House",
-        "Gas",
-        "Junk Food",
-        "Ava",
-        "Category 1",
-        "Category 2",
-        "Category 3",
-        "Category 4",
-      ]);
-
-  void toggleCategory(String category) {
-    if (state.contains(category)) {
-      state.remove(category);
-      emit([...state]);
-    } else {
-      emit([...state, category]);
-    }
-  }
-}
-
-class YearsSelectedCubit extends Cubit<Map<int, bool>> {
-  YearsSelectedCubit() : super({DateTime.now().year: true});
-
-  void updateSelectedYears(List<int> yearsSelected) {
-    Map<int, bool> newMap = {};
-    for (int year in yearsSelected) {
-      newMap[year] = state[year] ?? false;
-    }
-    emit(newMap);
-  }
-
-  void toggleYear(int year) {
-    state[year] = !state[year]!;
-    emit({...state});
   }
 }
 
@@ -250,12 +193,12 @@ class CategoryBoxTextsCubit extends Cubit<Map<String, String>> {
   }
 }
 
-class AddExpenseCategoryBtnsCubit extends Cubit<String> {
-  final String categorySelected;
-  AddExpenseCategoryBtnsCubit(this.categorySelected) : super(categorySelected);
+class AddExpenseCategoryBtnsCubit extends Cubit<int?> {
+  final int? categoryId;
+  AddExpenseCategoryBtnsCubit(this.categoryId) : super(null);
 
-  void update({required String category}) {
-    emit(category);
+  void update({required int id}) {
+    emit(id);
   }
 }
 

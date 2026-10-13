@@ -1,4 +1,5 @@
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:flutter/material.dart';
@@ -104,7 +105,9 @@ class _MultiYearPickerDialogState extends State<MultiYearPickerDialog> {
 
                           TextButton(
                             onPressed: () {
-                              context.read<YearsSelectedCubit>().updateSelectedYears(yearsSelected);
+                              context.read<SpendingOverviewBloc>().add(
+                                GraphOverviewUpdateTogglableYears(yearsSelected: yearsSelected),
+                              );
                               Navigator.pop(context);
                             },
                             child: Padding(

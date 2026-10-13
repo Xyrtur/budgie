@@ -1,16 +1,18 @@
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/spending_overview_bloc.dart';
+import 'package:budgie/models/transaction_models.dart';
 import 'package:budgie/screens/all_expense_planning_page.dart';
 import 'package:budgie/screens/budget_settings.dart';
 import 'package:budgie/screens/settings_page.dart';
 import 'package:budgie/screens/expense_planning_page.dart';
 import 'package:budgie/screens/yearly_spending_overview.dart';
 import 'package:budgie/utils/centre.dart';
+import 'package:budgie/utils/repository.dart';
 import 'package:budgie/widgets/bottom_nav_bar.dart';
 import 'package:budgie/widgets/budget_planning/category_box.dart';
 import 'package:budgie/widgets/budget_planning/fixed_formfield_row.dart';
 import 'package:budgie/widgets/dialogs/add_edit_expense_dialog.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
 
@@ -102,35 +104,59 @@ class _LandingPageViewState extends State<LandingPageView> {
                     height: 15.w,
                     width: 15.w,
                     child: Builder(
-                      builder: (context) {
+                      builder: (_) {
                         return BlocBuilder<WarmModeToggleCubit, bool>(
                           builder: (_, warmModeToggled) {
                             return FloatingActionButton(
                               shape: const CircleBorder(),
-                              onPressed: () {
+                              onPressed: () async {
                                 switch (page) {
                                   // Case: Spending overview page
                                   case PageSelected.Overview:
-                                    showDialog(
-                                      context: context,
-                                      builder: (BuildContext dialogContext) {
-                                        return MultiBlocProvider(
-                                          providers: [
-                                            BlocProvider<AddExpenseCategoryBtnsCubit>(
-                                              create: (context) => AddExpenseCategoryBtnsCubit("Groceries"),
+                                    {
+                                      List<Category> categories = await context
+                                          .read<BudgieDatabase>()
+                                          .fetchCategories();
+                                      List<Category> expenseCategories = categories
+                                          .where((item) => item.isExpense)
+                                          .toList();
+                                      List<Category> incomeCategories = categories
+                                          .where((item) => !item.isExpense)
+                                          .toList();
+
+                                      if (!context.mounted) return;
+
+                                      showDialog(
+                                        context: context,
+                                        builder: (BuildContext dialogContext) {
+                                          context.read<BudgieDatabase>().fetchCategories().then((value) {});
+                                          return MultiBlocProvider(
+                                            providers: [
+                                              BlocProvider<AddExpenseCategoryBtnsCubit>(
+                                                create: (context) => AddExpenseCategoryBtnsCubit(null),
+                                              ),
+                                              BlocProvider<DatesSelectedCubit>(
+                                                create: (context) => DatesSelectedCubit(),
+                                              ),
+                                              BlocProvider<IsIncomeToggleCubit>(
+                                                create: (context) => IsIncomeToggleCubit(),
+                                              ),
+                                              BlocProvider<WarmModeToggleCubit>.value(
+                                                value: context.read<WarmModeToggleCubit>(),
+                                              ),
+                                              BlocProvider<SpendingOverviewBloc>.value(
+                                                value: context.read<SpendingOverviewBloc>(),
+                                              ),
+                                            ],
+                                            child: AddEditExpenseDialog(
+                                              editingExpense: null,
+                                              expenseCategories: expenseCategories,
+                                              incomeCategories: incomeCategories,
                                             ),
-                                            BlocProvider<DatesSelectedCubit>(create: (context) => DatesSelectedCubit()),
-                                            BlocProvider<IsIncomeToggleCubit>(
-                                              create: (context) => IsIncomeToggleCubit(),
-                                            ),
-                                            BlocProvider<WarmModeToggleCubit>.value(
-                                              value: context.read<WarmModeToggleCubit>(),
-                                            ),
-                                          ],
-                                          child: AddEditExpenseDialog(editingExpense: null),
-                                        );
-                                      },
-                                    );
+                                          );
+                                        },
+                                      );
+                                    }
                                   case PageSelected.ExpensePlanning:
                                     {
                                       context.read<TempTripRecordsCubit>().add(
@@ -197,11 +223,7 @@ class _LandingPageViewState extends State<LandingPageView> {
           controller: controller,
           children: [
             MultiBlocProvider(
-              providers: [
-                BlocProvider<SpendingCategoriesToggledCubit>(create: (context) => SpendingCategoriesToggledCubit()),
-                BlocProvider<YearsSelectedCubit>(create: (context) => YearsSelectedCubit()),
-                BlocProvider<ToggleCubit>(create: (context) => ToggleCubit()),
-              ],
+              providers: [BlocProvider<ToggleCubit>(create: (context) => ToggleCubit())],
               child: SpendingOverviewPage(pageController: controller),
             ),
             MultiBlocProvider(
@@ -285,7 +307,6 @@ class _LandingPageViewState extends State<LandingPageView> {
 
             MultiBlocProvider(
               providers: [
-                BlocProvider<TempIncludeFixedCubit>(create: (context) => TempIncludeFixedCubit()),
                 BlocProvider<TempEditingDateRangesCubit>(create: (context) => TempEditingDateRangesCubit()),
                 BlocProvider<AddingDateRangeCubit>(create: (context) => AddingDateRangeCubit()),
                 BlocProvider<ToggleCubit>(create: (context) => ToggleCubit()),

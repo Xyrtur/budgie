@@ -1,33 +1,29 @@
-import 'dart:math';
-
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
+import 'package:budgie/utils/repository.dart';
 import 'package:budgie/widgets/dialogs/dialog_textfield.dart';
 import 'package:budgie/widgets/icon_button.dart';
 import 'package:budgie/widgets/settings_page/month_year_picker.dart';
+import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
-typedef Expense = ({String name, DateTime date, String category, bool isExpense, double value});
-
 class AddEditExpenseDialog extends StatelessWidget {
-  final Expense? editingExpense;
-  AddEditExpenseDialog({super.key, required this.editingExpense});
+  final Transaction? editingExpense;
+  final List<Category> expenseCategories;
+  final List<Category> incomeCategories;
 
-  final List<String> expenseCategories = [
-    "Groceries",
-    "Entertainment",
-    "House",
-    "Gas",
-    "Junk Food",
-    "Ava",
-    "Category 1",
-    "Category 2",
-  ];
-  final List<String> incomeCategories = ["Income", "Extra job", "Other"];
+  AddEditExpenseDialog({
+    super.key,
+    required this.editingExpense,
+    required this.expenseCategories,
+    required this.incomeCategories,
+  });
+
   final formKey = GlobalKey<FormState>();
   final TextEditingController nameController = TextEditingController();
   late final TextEditingController amountController = TextEditingController();
@@ -36,8 +32,8 @@ class AddEditExpenseDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    nameController.text = editingExpense?.name ?? "";
-    amountController.text = editingExpense?.value.toStringAsFixed(2) ?? "";
+    nameController.text = editingExpense?.title ?? "";
+    amountController.text = editingExpense == null ? "" : (editingExpense!.value / 100).toStringAsFixed(2);
 
     dateResult.addListener(() {
       context.read<DatesSelectedCubit>().updateSingle(date: dateResult.value!);
@@ -80,7 +76,9 @@ class AddEditExpenseDialog extends StatelessWidget {
                               SizedBox(width: editingExpense != null ? 5.w : 0),
                               editingExpense != null
                                   ? CustomIconButton(
-                                      onTap: () {},
+                                      onTap: () {
+                                        context.read<SpendingOverviewBloc>().add(TxnDelete(id: editingExpense!.id));
+                                      },
                                       child: Icon(Icons.delete, size: 5.w, color: Centre.primaryColor),
                                     )
                                   : SizedBox(),
@@ -109,14 +107,14 @@ class AddEditExpenseDialog extends StatelessWidget {
                               scrollDirection: Axis.horizontal,
                               child: BlocBuilder<IsIncomeToggleCubit, bool>(
                                 builder: (_, isIncome) {
-                                  return BlocBuilder<AddExpenseCategoryBtnsCubit, String>(
+                                  return BlocBuilder<AddExpenseCategoryBtnsCubit, int?>(
                                     builder: (_, categorySelected) {
                                       return Row(
                                         children: [
-                                          for (String category in isIncome ? incomeCategories : expenseCategories)
+                                          for (Category category in isIncome ? incomeCategories : expenseCategories)
                                             GestureDetector(
                                               onTap: () {
-                                                context.read<AddExpenseCategoryBtnsCubit>().update(category: category);
+                                                context.read<AddExpenseCategoryBtnsCubit>().update(id: category.id);
                                               },
                                               child: Container(
                                                 constraints: BoxConstraints(minWidth: 18.w),
@@ -124,20 +122,14 @@ class AddEditExpenseDialog extends StatelessWidget {
                                                 padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
                                                 decoration: BoxDecoration(
                                                   borderRadius: BorderRadius.circular(8),
-                                                  border: categorySelected == category
-                                                      ? Border.all(
-                                                          color: Centre.colors[Random(category.length).nextInt(54)],
-                                                        )
+                                                  border: categorySelected == category.id
+                                                      ? Border.all(color: Color(category.color))
                                                       : null,
                                                 ),
                                                 child: Column(
                                                   children: [
                                                     Text(category.toString()),
-                                                    Icon(
-                                                      Icons.ac_unit_sharp,
-                                                      size: 5.w,
-                                                      color: Centre.colors[Random(category.length).nextInt(54)],
-                                                    ),
+                                                    Icon(Icons.ac_unit_sharp, size: 5.w, color: Color(category.color)),
                                                   ],
                                                 ),
                                               ),
@@ -270,7 +262,22 @@ class AddEditExpenseDialog extends StatelessWidget {
                                       ),
                                       SizedBox(width: 3.w),
                                       CustomIconButton(
-                                        onTap: () {},
+                                        onTap: () {
+                                          // TODO: use formkey to validate
+                                          // Also validate that a category was chosen
+                                          context.read<SpendingOverviewBloc>().add(
+                                            TxnAddEdit(
+                                              txn: TransactionsCompanion(
+                                                title: Value(nameController.text),
+                                                value: Value(int.parse(amountController.text)),
+                                                categoryId: Value(
+                                                  context.read<AddExpenseCategoryBtnsCubit>().categoryId!,
+                                                ),
+                                                date: Value(context.read<DatesSelectedCubit>().dates.first!),
+                                              ),
+                                            ),
+                                          );
+                                        },
                                         child: Icon(Icons.check, size: 6.w, color: Centre.primaryColor),
                                       ),
                                     ],

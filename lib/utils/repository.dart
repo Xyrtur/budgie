@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:budgie/models/expense_plan_models.dart';
 import 'package:budgie/models/graph_totals.dart';
 import 'package:budgie/models/transaction_models.dart';
+import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/datetime_ext.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
@@ -56,6 +57,8 @@ class BudgieDatabase extends _$BudgieDatabase {
     DateTime yearStart = DateTime(year, 1, 1);
     DateTime nextYearStart = DateTime(year + 1, 1, 1);
 
+    final bool includeFixedCosts = (await select(appSettings).getSingle()).includeFixedCosts;
+
     final query = select(transactions).join([innerJoin(categories, categories.id.equalsExp(transactions.categoryId))])
       ..where(transactions.date.isBiggerOrEqualValue(yearStart) & transactions.date.isSmallerThanValue(nextYearStart));
 
@@ -88,6 +91,14 @@ class BudgieDatabase extends _$BudgieDatabase {
       for (final limit in limitRows) (limit.planningPeriodId, limit.categoryId): limit.amount,
     };
 
+    List<FixedCost> fixedCostRows = [];
+
+    if (includeFixedCosts) {
+      fixedCostRows = await (select(
+        fixedCosts,
+      )..where((row) => row.planningPeriodId.isIn(budgetPeriods.map((period) => period.id).toList()))).get();
+    }
+
     final result = <MonthTransactions>[];
     for (var month = 1; month <= 12; month++) {
       final periodID = getBudgetPeriodIDForMonth(monthYear: DateTime(year, month), periodList: budgetPeriods);
@@ -96,7 +107,9 @@ class BudgieDatabase extends _$BudgieDatabase {
       final categoryGroups = <CategoryTransactions>[];
 
       int totalExpenses = 0;
+      int totalLimit = 0;
       int totalIncome = 0;
+      double totalMoneyWidth = 0;
       for (MapEntry<int, List<Transaction>> entry in transactionsByCategory?.entries ?? []) {
         final categoryId = entry.key;
         final categoryTransactions = entry.value;
@@ -114,15 +127,27 @@ class BudgieDatabase extends _$BudgieDatabase {
 
         final categoryLimit = categoryLimits[(periodID, categoryId)] ?? 0;
 
+        if (isExpense) {
+          totalMoneyWidth += total > categoryLimit ? total : categoryLimit;
+        }
+
         categoryGroups.add(
           CategoryTransactions(
             category: category,
             transactions: categoryTransactions,
             total: total,
             limit: categoryLimit,
-            isExpense: isExpense,
           ),
         );
+        totalLimit += categoryLimit;
+      }
+
+      List<FixedCost>? fixedCostsForMonth;
+      if (includeFixedCosts) {
+        fixedCostsForMonth = [];
+        for (final cost in fixedCostRows) {
+          if (cost.planningPeriodId == periodID) fixedCostsForMonth.add(cost);
+        }
       }
       result.add(
         MonthTransactions(
@@ -131,6 +156,9 @@ class BudgieDatabase extends _$BudgieDatabase {
           categories: List.unmodifiable(categoryGroups),
           totalExpenses: totalExpenses,
           totalIncome: totalIncome,
+          totalLimit: totalLimit,
+          fixedCosts: fixedCostsForMonth,
+          totalMoneyWidth: totalMoneyWidth,
         ),
       );
     }
@@ -160,6 +188,10 @@ class BudgieDatabase extends _$BudgieDatabase {
     final result = <int, YearTotals>{};
     final total = transactions.value.sum();
 
+    for (final year in yearsSelected) {
+      result[year] = YearTotals(year: year, categoryTotals: {}, totalExpenses: List.filled(12, 0));
+    }
+
     final rows =
         await (selectOnly(transactions).join([innerJoin(categories, categories.id.equalsExp(transactions.categoryId))])
               ..addColumns([transactions.date, categories.id, categories.name, categories.color, total])
@@ -174,9 +206,7 @@ class BudgieDatabase extends _$BudgieDatabase {
       final categoryId = row.read(categories.id)!;
       final categoryTotal = row.read(total)!;
 
-      final yearTotals = result.putIfAbsent(year, () => YearTotals(year: year, categoryTotals: {}, totalExpenses: 0));
-
-      final categoryTotals = yearTotals.categoryTotals.putIfAbsent(
+      final categoryTotals = result[year]!.categoryTotals.putIfAbsent(
         categoryId,
         () => CategoryTotals(
           name: row.read(categories.name)!,
@@ -186,24 +216,30 @@ class BudgieDatabase extends _$BudgieDatabase {
       );
 
       categoryTotals.monthTotals[month - 1] = categoryTotal;
-      yearTotals.totalExpenses += categoryTotal;
+      result[year]!.totalExpenses[month - 1] += categoryTotal;
     }
+
+    List<Category> allCategoriesList = await (select(categories)..where((row) => row.isExpense)).get();
+    for (final year in result.keys) {
+      for (final category in allCategoriesList) {
+        result[year]!.categoryTotals.putIfAbsent(
+          category.id,
+          () => CategoryTotals(name: category.name, color: category.color, monthTotals: List.filled(12, 0)),
+        );
+      }
+    }
+
     return result;
   }
 
   // Add transaction
-  Future<int> addTransaction(TransactionsCompanion txn) {
-    return into(transactions).insert(txn);
-  }
-
-  // Edit transaction
-  Future<bool> editTransaction(TransactionsCompanion txn) {
-    return update(transactions).replace(txn);
+  Future<int> addEditTransaction(TransactionsCompanion txn) {
+    return into(transactions).insertOnConflictUpdate(txn);
   }
 
   // Delete transaction
-  Future<int> deleteTransaction(Transaction txn) {
-    return delete(transactions).delete(txn);
+  Future<int> deleteTransaction(int id) {
+    return (delete(transactions)..where((row) => row.id.equals(id))).go();
   }
 
   // Provide List<Plan> for expense planning page
@@ -243,28 +279,18 @@ class BudgieDatabase extends _$BudgieDatabase {
   }
 
   // Add Expense plan
-  Future<int> addPlan(PlansCompanion plan) {
-    return into(plans).insert(plan);
-  }
-
-  // Edit Expense plan
-  Future<bool> editPlan(PlansCompanion plan) {
-    return update(plans).replace(plan);
+  Future<int> addEditPlan(PlansCompanion plan) {
+    return into(plans).insertOnConflictUpdate(plan);
   }
 
   // Delete Expense plan
-  Future<int> deletePlan(Plan plan) {
-    return delete(plans).delete(plan);
+  Future<int> deletePlan(int id) {
+    return (delete(plans)..where((row) => row.id.equals(id))).go();
   }
 
   // Add PlanEntry
-  Future<int> addPlanEntry(PlanEntriesCompanion planEntry) {
-    return into(planEntries).insert(planEntry);
-  }
-
-  // Edit PlanEntry
-  Future<bool> editPlanEntry(PlanEntriesCompanion planEntry) {
-    return update(planEntries).replace(planEntry);
+  Future<int> addEditPlanEntry(PlanEntriesCompanion planEntry) {
+    return into(planEntries).insertOnConflictUpdate(planEntry);
   }
 
   // Reorder plan entries
@@ -275,8 +301,8 @@ class BudgieDatabase extends _$BudgieDatabase {
   }
 
   // Delete PlanEntry
-  Future<int> deletePlanEntry(PlanEntry planEntry) {
-    return delete(planEntries).delete(planEntry);
+  Future<int> deletePlanEntry(int id) {
+    return (delete(planEntries)..where((row) => row.id.equals(id))).go();
   }
 
   // Fetch all budget periods
@@ -285,18 +311,13 @@ class BudgieDatabase extends _$BudgieDatabase {
   }
 
   // Add budget period
-  Future<int> addBudgetPeriod(BudgetPeriodsCompanion budgetPeriod) {
-    return into(budgetPeriods).insert(budgetPeriod);
-  }
-
-  // Edit budget period
-  Future<bool> editBudgetPeriod(BudgetPeriodsCompanion budgetPeriod) {
-    return update(budgetPeriods).replace(budgetPeriod);
+  Future<int> addEditBudgetPeriod(BudgetPeriodsCompanion budgetPeriod) {
+    return into(budgetPeriods).insertOnConflictUpdate(budgetPeriod);
   }
 
   // Delete budget period
-  Future<int> deleteBudgetPeriod(BudgetPeriod budgetPeriod) {
-    return delete(budgetPeriods).delete(budgetPeriod);
+  Future<int> deleteBudgetPeriod(int id) {
+    return (delete(budgetPeriods)..where((row) => row.id.equals(id))).go();
   }
 
   // Get list of fixed costs for selected period
@@ -312,8 +333,8 @@ class BudgieDatabase extends _$BudgieDatabase {
   }
 
   // Delete Fixed Cost
-  Future<int> deleteFixedCost(FixedCost fixedCost) {
-    return delete(fixedCosts).delete(fixedCost);
+  Future<int> deleteFixedCost(int id) {
+    return (delete(fixedCosts)..where((row) => row.id.equals(id))).go();
   }
 
   // Update category limits for selected period
@@ -329,13 +350,8 @@ class BudgieDatabase extends _$BudgieDatabase {
   }
 
   // Add category
-  Future<int> addCategory(CategoriesCompanion category) {
-    return into(categories).insert(category);
-  }
-
-  // Edit category
-  Future<bool> editCategory(CategoriesCompanion category) {
-    return update(categories).replace(category);
+  Future<int> addEditCategory(CategoriesCompanion category) {
+    return into(categories).insertOnConflictUpdate(category);
   }
 
   // Reorder categories
@@ -346,8 +362,8 @@ class BudgieDatabase extends _$BudgieDatabase {
   }
 
   // Delete category
-  Future<int> deleteCategory(CategoriesCompanion category) {
-    return delete(categories).delete(category);
+  Future<int> deleteCategory(int id) {
+    return (delete(categories)..where((row) => row.id.equals(id))).go();
   }
 
   // Fetch list of account balances
@@ -356,18 +372,13 @@ class BudgieDatabase extends _$BudgieDatabase {
   }
 
   // Add account
-  Future<int> addAccount(AccountBalancesCompanion account) {
-    return into(accountBalances).insert(account);
-  }
-
-  // Edit account
-  Future<bool> editAccount(AccountBalancesCompanion account) {
-    return update(accountBalances).replace(account);
+  Future<int> addEditAccount(AccountBalancesCompanion account) {
+    return into(accountBalances).insertOnConflictUpdate(account);
   }
 
   // Delete account
-  Future<int> deleteAccount(AccountBalancesCompanion account) {
-    return delete(accountBalances).delete(account);
+  Future<int> deleteAccount(int id) {
+    return (delete(accountBalances)..where((row) => row.id.equals(id))).go();
   }
 
   // Reorder accounts

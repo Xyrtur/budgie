@@ -1,18 +1,19 @@
-import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/utils/centre.dart';
+import 'package:budgie/utils/repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
 
 class ToggleCategoryArea extends StatefulWidget {
   final bool isPortrait;
-  final List<String> categories;
-  final List<Color> categoryColors;
+  final Map<String, bool> categoriesToggled;
+  final Map<String, Category> categories;
   const ToggleCategoryArea({
     super.key,
     required this.isPortrait,
+    required this.categoriesToggled,
     required this.categories,
-    required this.categoryColors,
   });
 
   @override
@@ -21,6 +22,14 @@ class ToggleCategoryArea extends StatefulWidget {
 
 class _ToggleCategoryAreaState extends State<ToggleCategoryArea> {
   final ScrollController categoryScrollController = ScrollController();
+
+  List<Category> sortedCategories = [];
+
+  @override
+  void initState() {
+    sortedCategories = widget.categories.values.toList()..sort((a, b) => a.position.compareTo(b.position));
+    super.initState();
+  }
 
   @override
   void dispose() {
@@ -40,104 +49,101 @@ class _ToggleCategoryAreaState extends State<ToggleCategoryArea> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<SpendingCategoriesToggledCubit, List<String>>(
-      builder: (_, categoriesToggled) {
-        return Padding(
-          padding: EdgeInsets.symmetric(vertical: 3.h),
-          child: ScrollbarTheme(
-            data: ScrollbarThemeData(
-              thumbColor: WidgetStateProperty.all(Centre.graphLinesColor),
-              trackBorderColor: WidgetStateProperty.all(Centre.scrollTrackColor),
-              thickness: WidgetStateProperty.all(4.0),
-              radius: const Radius.circular(8),
-              trackColor: WidgetStateProperty.all(Centre.scrollTrackColor),
-            ),
-            child: MediaQuery.removePadding(
-              context: context,
-              removeBottom: true,
-              child: Scrollbar(
-                controller: categoryScrollController,
-                trackVisibility: true,
-                thumbVisibility: true,
-                scrollbarOrientation: ScrollbarOrientation.left,
-                child: SingleChildScrollView(
-                  controller: categoryScrollController,
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 3.h),
+      child: ScrollbarTheme(
+        data: ScrollbarThemeData(
+          thumbColor: WidgetStateProperty.all(Centre.graphLinesColor),
+          trackBorderColor: WidgetStateProperty.all(Centre.scrollTrackColor),
+          thickness: WidgetStateProperty.all(4.0),
+          radius: const Radius.circular(8),
+          trackColor: WidgetStateProperty.all(Centre.scrollTrackColor),
+        ),
+        child: MediaQuery.removePadding(
+          context: context,
+          removeBottom: true,
+          child: Scrollbar(
+            controller: categoryScrollController,
+            trackVisibility: true,
+            thumbVisibility: true,
+            scrollbarOrientation: ScrollbarOrientation.left,
+            child: SingleChildScrollView(
+              controller: categoryScrollController,
 
-                  child: Column(
+              child: Column(
+                children: [
+                  SizedBox(height: widget.isPortrait ? 0 : 2.h),
+                  Wrap(
+                    direction: widget.isPortrait ? Axis.horizontal : Axis.vertical,
+                    alignment: widget.isPortrait ? WrapAlignment.center : WrapAlignment.start,
+                    runSpacing: 1.5.h,
+                    spacing: widget.isPortrait ? 5.w : 3.w,
                     children: [
-                      SizedBox(height: widget.isPortrait ? 0 : 2.h),
-                      Wrap(
-                        direction: widget.isPortrait ? Axis.horizontal : Axis.vertical,
-                        alignment: widget.isPortrait ? WrapAlignment.center : WrapAlignment.start,
-                        runSpacing: 1.5.h,
-                        spacing: widget.isPortrait ? 5.w : 3.w,
-                        children: [
-                          for (int i = 0; i < widget.categories.length; i++)
-                            Ink(
-                              decoration: BoxDecoration(
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.9),
-                                    offset: const Offset(3, 4),
-                                    blurRadius: 15,
-                                  ),
-                                  categoriesToggled.contains(widget.categories[i])
-                                      ? BoxShadow(
-                                          color: widget.categoryColors[i].withValues(alpha: 0.1),
-                                          offset: const Offset(3, 3),
-                                          blurRadius: 15,
-                                        )
-                                      : BoxShadow(),
-                                ],
-
-                                color: categoriesToggled.contains(widget.categories[i])
-                                    ? widget.categoryColors[i].withValues(alpha: 0.9)
-                                    : widget.categoryColors[i].withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(30),
-                                border: BoxBorder.all(color: widget.categoryColors[i], width: 0.4.w),
+                      for (Category category in sortedCategories)
+                        Ink(
+                          decoration: BoxDecoration(
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.9),
+                                offset: const Offset(3, 4),
+                                blurRadius: 15,
                               ),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(30),
-                                radius: 20,
-                                splashColor: categoriesToggled.contains(widget.categories[i])
-                                    ? Centre.bgSplashColor
-                                    : rippleColor(widget.categoryColors[i], true),
+                              widget.categoriesToggled[category.name]!
+                                  ? BoxShadow(
+                                      color: Color(category.color).withValues(alpha: 0.1),
+                                      offset: const Offset(3, 3),
+                                      blurRadius: 15,
+                                    )
+                                  : BoxShadow(),
+                            ],
+                            color: widget.categoriesToggled[category.name]!
+                                ? Color(category.color).withValues(alpha: 0.9)
+                                : Color(category.color).withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(30),
+                            border: BoxBorder.all(color: Color(category.color), width: 0.4.w),
+                          ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(30),
+                            radius: 20,
+                            splashColor: widget.categoriesToggled[category.name]!
+                                ? Centre.bgSplashColor
+                                : rippleColor(Color(category.color), true),
 
-                                highlightColor: categoriesToggled.contains(widget.categories[i])
-                                    ? Centre.bgSplashColor
-                                    : rippleColor(widget.categoryColors[i], false),
+                            highlightColor: widget.categoriesToggled[category.name]!
+                                ? Centre.bgSplashColor
+                                : rippleColor(Color(category.color), false),
 
-                                onTap: () {
-                                  context.read<SpendingCategoriesToggledCubit>().toggleCategory(widget.categories[i]);
-                                },
+                            onTap: () {
+                              context.read<SpendingOverviewBloc>().add(
+                                GraphOverviewToggleCategory(categoryName: category.name),
+                              );
+                            },
 
-                                child: Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
 
-                                  child: Text(
-                                    widget.categories[i],
-                                    style: Centre.listText.copyWith(
-                                      fontSize: widget.isPortrait ? 15.sp : 14.5.sp,
-                                      fontWeight: FontWeight.bold,
-                                      color: categoriesToggled.contains(widget.categories[i])
-                                          ? Centre.bgColor
-                                          : widget.categoryColors[i],
-                                    ),
-                                  ),
+                              child: Text(
+                                category.name,
+                                style: Centre.listText.copyWith(
+                                  fontSize: widget.isPortrait ? 15.sp : 14.5.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: widget.categoriesToggled[category.name]!
+                                      ? Centre.bgColor
+                                      : Color(category.color),
                                 ),
                               ),
                             ),
-                        ],
-                      ),
-                      SizedBox(height: widget.isPortrait ? 5.h : 2.h),
+                          ),
+                        ),
                     ],
                   ),
-                ),
+                  SizedBox(height: widget.isPortrait ? 5.h : 2.h),
+                ],
               ),
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }

@@ -1,7 +1,7 @@
 class YearTotals {
   final int year;
   final Map<int, CategoryTotals> categoryTotals;
-  int totalExpenses;
+  List<int> totalExpenses;
   YearTotals({required this.year, required this.categoryTotals, required this.totalExpenses});
 }
 

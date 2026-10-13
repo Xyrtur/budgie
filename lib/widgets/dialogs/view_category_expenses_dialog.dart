@@ -1,13 +1,21 @@
 import 'package:budgie/blocs/cubits.dart';
 import 'package:budgie/utils/centre.dart';
+import 'package:budgie/utils/repository.dart';
 import 'package:budgie/widgets/dialogs/add_edit_expense_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
 
 class ViewCategoryExpensesDialog extends StatelessWidget {
-  final List<Expense> expenseList;
-  const ViewCategoryExpensesDialog({super.key, required this.expenseList});
+  final List<Transaction> expenseList;
+  final String categoryName;
+  final bool isExpense;
+  const ViewCategoryExpensesDialog({
+    super.key,
+    required this.expenseList,
+    required this.categoryName,
+    required this.isExpense,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +30,7 @@ class ViewCategoryExpensesDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text("${expenseList.first.category} Expense List", style: Centre.semiTitleText),
+            Text("$categoryName Expense List", style: Centre.semiTitleText),
             SizedBox(
               height: 0.2.h,
               width: double.infinity,
@@ -102,23 +110,32 @@ class ViewCategoryExpensesDialog extends StatelessWidget {
                       ),
                       for (int i = 0; i < expenseList.length; i++) ...[
                         GestureDetector(
-                          onTap: () {
+                          onTap: () async {
+                            List<Category> categories = await context.read<BudgieDatabase>().fetchCategories();
+                            List<Category> expenseCategories = categories.where((item) => item.isExpense).toList();
+                            List<Category> incomeCategories = categories.where((item) => !item.isExpense).toList();
+                            if (!context.mounted) return;
+
                             showDialog(
                               context: context,
                               builder: (BuildContext dialogContext) {
                                 return MultiBlocProvider(
                                   providers: [
                                     BlocProvider<AddExpenseCategoryBtnsCubit>(
-                                      create: (context) => AddExpenseCategoryBtnsCubit(expenseList[i].category),
+                                      create: (context) => AddExpenseCategoryBtnsCubit(expenseList[i].categoryId),
                                     ),
                                     BlocProvider<DatesSelectedCubit>(
                                       create: (context) => DatesSelectedCubit(dates: [expenseList[i].date]),
                                     ),
                                     BlocProvider<IsIncomeToggleCubit>(
-                                      create: (context) => IsIncomeToggleCubit(isIncome: expenseList[i].isExpense),
+                                      create: (context) => IsIncomeToggleCubit(isIncome: isExpense),
                                     ),
                                   ],
-                                  child: AddEditExpenseDialog(editingExpense: expenseList[i]),
+                                  child: AddEditExpenseDialog(
+                                    editingExpense: expenseList[i],
+                                    expenseCategories: expenseCategories,
+                                    incomeCategories: incomeCategories,
+                                  ),
                                 );
                               },
                             );
@@ -129,7 +146,7 @@ class ViewCategoryExpensesDialog extends StatelessWidget {
 
                             child: Row(
                               children: [
-                                Text(expenseList[i].name, style: Centre.listText.copyWith(fontSize: 15.sp)),
+                                Text(expenseList[i].title, style: Centre.listText.copyWith(fontSize: 15.sp)),
                                 Spacer(),
                                 Text(
                                   expenseList[i].value.toStringAsFixed(2),
