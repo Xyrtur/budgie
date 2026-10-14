@@ -244,7 +244,7 @@ class BudgieDatabase extends _$BudgieDatabase {
 
   // Provide List<Plan> for expense planning page
   Future<List<Plan>> fetchAllPlans() {
-    return (select(plans)).get();
+    return (select(plans)..orderBy([(t) => OrderingTerm(expression: t.startDate, mode: OrderingMode.desc)])).get();
   }
 
   // Provide ExpensePlan with all entries onSelect

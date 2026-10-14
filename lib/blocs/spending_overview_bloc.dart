@@ -5,12 +5,6 @@ import 'package:budgie/utils/repository.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-// Provide list<MonthTransactions>
-//
-// handle editing expenses or deleting them
-
-// handle adding expenses
-// in a different state, provide List<YearTotals>
 abstract class SpendingOverviewEvent extends Equatable {
   const SpendingOverviewEvent();
   @override

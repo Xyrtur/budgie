@@ -14,6 +14,16 @@ class ExpensePlan {
     required this.endDate,
     required this.planEntries,
   });
+
+  ExpensePlan copyWith({String? newName, DateTime? newStartDate, DateTime? newEndDate}) {
+    return ExpensePlan(
+      planId: planId,
+      name: newName ?? name,
+      startDate: newStartDate ?? startDate,
+      endDate: newEndDate ?? endDate,
+      planEntries: planEntries,
+    );
+  }
 }
 
 class ExpensePlanEntry {

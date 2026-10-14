@@ -1,6 +1,5 @@
 import 'package:budgie/blocs/cubits.dart';
 import 'package:budgie/blocs/spending_overview_bloc.dart';
-import 'package:budgie/models/transaction_models.dart';
 import 'package:budgie/screens/all_expense_planning_page.dart';
 import 'package:budgie/screens/budget_settings.dart';
 import 'package:budgie/screens/settings_page.dart';
