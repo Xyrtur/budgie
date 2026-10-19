@@ -17,12 +17,7 @@ class AddEditExpenseDialog extends StatelessWidget {
   final List<Category> expenseCategories;
   final List<Category> incomeCategories;
 
-  AddEditExpenseDialog({
-    super.key,
-    required this.editingExpense,
-    required this.expenseCategories,
-    required this.incomeCategories,
-  });
+  AddEditExpenseDialog({super.key, required this.editingExpense, required this.expenseCategories, required this.incomeCategories});
 
   final formKey = GlobalKey<FormState>();
   final TextEditingController nameController = TextEditingController();
@@ -89,10 +84,7 @@ class AddEditExpenseDialog extends StatelessWidget {
                         Container(
                           margin: EdgeInsets.symmetric(horizontal: 2.w),
                           padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 3.w),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF232536),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
+                          decoration: BoxDecoration(color: const Color(0xFF232536), borderRadius: BorderRadius.circular(10)),
                           child: RawScrollbar(
                             padding: EdgeInsets.symmetric(horizontal: 4.w),
                             interactive: false,
@@ -122,9 +114,7 @@ class AddEditExpenseDialog extends StatelessWidget {
                                                 padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
                                                 decoration: BoxDecoration(
                                                   borderRadius: BorderRadius.circular(8),
-                                                  border: categorySelected == category.id
-                                                      ? Border.all(color: Color(category.color))
-                                                      : null,
+                                                  border: categorySelected == category.id ? Border.all(color: Color(category.color)) : null,
                                                 ),
                                                 child: Column(
                                                   children: [
@@ -169,10 +159,7 @@ class AddEditExpenseDialog extends StatelessWidget {
                                   context.read<IsIncomeToggleCubit>().toggle();
                                 },
                                 child: Container(
-                                  decoration: BoxDecoration(
-                                    color: Centre.shadowbgColor,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
+                                  decoration: BoxDecoration(color: Centre.shadowbgColor, borderRadius: BorderRadius.circular(12)),
                                   padding: EdgeInsets.all(1.h),
                                   margin: EdgeInsets.only(right: 1.w),
                                   child: BlocBuilder<IsIncomeToggleCubit, bool>(
@@ -225,9 +212,7 @@ class AddEditExpenseDialog extends StatelessWidget {
                                             context: context,
                                             builder: (_) => BlocProvider<WarmModeToggleCubit>.value(
                                               value: context.read<WarmModeToggleCubit>(),
-                                              child: CustomMonthPicker(
-                                                dateSelected: context.read<DatesSelectedCubit>().state.first,
-                                              ),
+                                              child: CustomMonthPicker(dateSelected: context.read<DatesSelectedCubit>().state.first),
                                             ),
                                           ).then((date) {
                                             if (date != null) {
@@ -241,9 +226,7 @@ class AddEditExpenseDialog extends StatelessWidget {
                                       BlocBuilder<DatesSelectedCubit, List<DateTime?>>(
                                         builder: (_, dateChosen) {
                                           return Text(
-                                            dateChosen.first != null
-                                                ? DateFormat('MMM, y').format(dateChosen.first!)
-                                                : "",
+                                            dateChosen.first != null ? DateFormat('MMM, y').format(dateChosen.first!) : "",
                                             style: Centre.semiTitle2Text,
                                           );
                                         },
@@ -268,11 +251,10 @@ class AddEditExpenseDialog extends StatelessWidget {
                                           context.read<SpendingOverviewBloc>().add(
                                             TxnAddEdit(
                                               txn: TransactionsCompanion(
+                                                id: editingExpense == null ? const Value.absent() : Value(editingExpense!.id),
                                                 title: Value(nameController.text),
                                                 value: Value(int.parse(amountController.text)),
-                                                categoryId: Value(
-                                                  context.read<AddExpenseCategoryBtnsCubit>().categoryId!,
-                                                ),
+                                                categoryId: Value(context.read<AddExpenseCategoryBtnsCubit>().categoryId!),
                                                 date: Value(context.read<DatesSelectedCubit>().dates.first!),
                                               ),
                                             ),

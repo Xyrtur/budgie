@@ -1,4 +1,5 @@
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/expense_plan_bloc.dart';
 import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/screens/all_expense_planning_page.dart';
 import 'package:budgie/screens/budget_settings.dart';
@@ -44,9 +45,7 @@ class _LandingPageViewState extends State<LandingPageView> {
                 builder: (_, warmModeToggled) {
                   return BottomAppBar(
                     height: 9.9.h,
-                    color: warmModeToggled
-                        ? Color.lerp(Color.fromARGB(255, 65, 58, 85), Colors.black, 0.35)
-                        : Centre.navBarColor,
+                    color: warmModeToggled ? Color.lerp(Color.fromARGB(255, 65, 58, 85), Colors.black, 0.35) : Centre.navBarColor,
                     shape: CircularNotchedRectangle(),
                     notchMargin: 0.8.h,
                     child: BlocBuilder<NavbarCubit, PageSelected>(
@@ -55,39 +54,11 @@ class _LandingPageViewState extends State<LandingPageView> {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           mainAxisAlignment: MainAxisAlignment.spaceAround,
                           children: [
-                            navBarBtn(
-                              controller,
-                              PageSelected.Overview,
-                              Icons.auto_graph_sharp,
-                              "Overview",
-                              pageSelected,
-                              warmModeToggled,
-                            ),
-                            navBarBtn(
-                              controller,
-                              PageSelected.ExpensePlanning,
-                              Icons.checklist,
-                              "Trip Planning",
-                              pageSelected,
-                              warmModeToggled,
-                            ),
+                            navBarBtn(controller, PageSelected.Overview, Icons.auto_graph_sharp, "Overview", pageSelected, warmModeToggled),
+                            navBarBtn(controller, PageSelected.ExpensePlanning, Icons.checklist, "Trip Planning", pageSelected, warmModeToggled),
                             SizedBox(width: 9.w),
-                            navBarBtn(
-                              controller,
-                              PageSelected.BudgetSettings,
-                              Icons.attach_money,
-                              "Set Budget",
-                              pageSelected,
-                              warmModeToggled,
-                            ),
-                            navBarBtn(
-                              controller,
-                              PageSelected.UserSettings,
-                              Icons.settings,
-                              "Settings",
-                              pageSelected,
-                              warmModeToggled,
-                            ),
+                            navBarBtn(controller, PageSelected.BudgetSettings, Icons.attach_money, "Set Budget", pageSelected, warmModeToggled),
+                            navBarBtn(controller, PageSelected.UserSettings, Icons.settings, "Settings", pageSelected, warmModeToggled),
                           ],
                         );
                       },
@@ -97,120 +68,98 @@ class _LandingPageViewState extends State<LandingPageView> {
               ),
         floatingActionButton: MediaQuery.of(context).viewInsets.bottom > 0
             ? null
-            : BlocBuilder<FABIconCubit, PageSelected>(
-                builder: (_, page) {
-                  return SizedBox(
-                    height: 15.w,
-                    width: 15.w,
-                    child: Builder(
-                      builder: (_) {
-                        return BlocBuilder<WarmModeToggleCubit, bool>(
-                          builder: (_, warmModeToggled) {
-                            return FloatingActionButton(
-                              shape: const CircleBorder(),
-                              onPressed: () async {
-                                switch (page) {
-                                  // Case: Spending overview page
-                                  case PageSelected.Overview:
-                                    {
-                                      List<Category> categories = await context
-                                          .read<BudgieDatabase>()
-                                          .fetchCategories();
-                                      List<Category> expenseCategories = categories
-                                          .where((item) => item.isExpense)
-                                          .toList();
-                                      List<Category> incomeCategories = categories
-                                          .where((item) => !item.isExpense)
-                                          .toList();
-
-                                      if (!context.mounted) return;
-
-                                      showDialog(
-                                        context: context,
-                                        builder: (BuildContext dialogContext) {
-                                          context.read<BudgieDatabase>().fetchCategories().then((value) {});
-                                          return MultiBlocProvider(
-                                            providers: [
-                                              BlocProvider<AddExpenseCategoryBtnsCubit>(
-                                                create: (context) => AddExpenseCategoryBtnsCubit(null),
-                                              ),
-                                              BlocProvider<DatesSelectedCubit>(
-                                                create: (context) => DatesSelectedCubit(),
-                                              ),
-                                              BlocProvider<IsIncomeToggleCubit>(
-                                                create: (context) => IsIncomeToggleCubit(),
-                                              ),
-                                              BlocProvider<WarmModeToggleCubit>.value(
-                                                value: context.read<WarmModeToggleCubit>(),
-                                              ),
-                                              BlocProvider<SpendingOverviewBloc>.value(
-                                                value: context.read<SpendingOverviewBloc>(),
-                                              ),
-                                            ],
-                                            child: AddEditExpenseDialog(
-                                              editingExpense: null,
-                                              expenseCategories: expenseCategories,
-                                              incomeCategories: incomeCategories,
-                                            ),
-                                          );
-                                        },
-                                      );
-                                    }
-                                  case PageSelected.ExpensePlanning:
-                                    {
-                                      context.read<TempTripRecordsCubit>().add(
-                                        "Plan A",
-                                        DateTime.now(),
-                                        DateTime.now(),
-                                      );
-                                      Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (_) => MultiBlocProvider(
-                                            providers: [
-                                              BlocProvider.value(value: context.read<TempTripRecordsCubit>()),
-                                              BlocProvider.value(value: context.read<WarmModeToggleCubit>()),
-                                            ],
-                                            child: ConditionalWarmFilter(
-                                              enabled: context.read<WarmModeToggleCubit>().state,
-                                              child: ExpensePlanningPage(
-                                                planName: "Plan A",
-                                                recordList: [],
-                                                startDate: DateTime.now(),
-                                                endDate: DateTime.now(),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    }
-                                  case PageSelected.BudgetSettings:
-                                  //  TODO:  Save budget to selected planning period
-                                  case PageSelected.UserSettings:
-                                }
-                              },
-                              backgroundColor: warmModeToggled
-                                  ? Color.lerp(Color.fromARGB(255, 156, 101, 137), Colors.black, 0.35)
-                                  : Centre.secondaryColor,
-                              elevation: 5,
-
-                              child: Icon(
-                                page == PageSelected.Overview || page == PageSelected.ExpensePlanning
-                                    ? Icons.add
-                                    : page == PageSelected.BudgetSettings
-                                    ? Icons.check
-                                    : page == PageSelected.UserSettings
-                                    ? Icons.import_export
-                                    : null,
-                                color: Centre.offWhite,
-                                size: 6.w,
-                              ),
-                            );
-                          },
-                        );
-                      },
-                    ),
-                  );
+            : BlocListener<ExpensePlanBloc, ExpensePlanState>(
+                listener: (_, state) {
+                  if (state is ExpensePlanOpened) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => MultiBlocProvider(
+                          providers: [
+                            BlocProvider.value(value: context.read<TempTripRecordsCubit>()),
+                            BlocProvider.value(value: context.read<WarmModeToggleCubit>()),
+                          ],
+                          child: ConditionalWarmFilter(enabled: context.read<WarmModeToggleCubit>().state, child: ExpensePlanningPage()),
+                        ),
+                      ),
+                    );
+                  }
                 },
+                child: BlocBuilder<FABIconCubit, PageSelected>(
+                  builder: (_, page) {
+                    return SizedBox(
+                      height: 15.w,
+                      width: 15.w,
+                      child: Builder(
+                        builder: (_) {
+                          return BlocBuilder<WarmModeToggleCubit, bool>(
+                            builder: (_, warmModeToggled) {
+                              return FloatingActionButton(
+                                shape: const CircleBorder(),
+                                onPressed: () async {
+                                  switch (page) {
+                                    // Case: Spending overview page
+                                    case PageSelected.Overview:
+                                      {
+                                        List<Category> categories = await context.read<BudgieDatabase>().fetchCategories();
+                                        List<Category> expenseCategories = categories.where((item) => item.isExpense).toList();
+                                        List<Category> incomeCategories = categories.where((item) => !item.isExpense).toList();
+
+                                        if (!context.mounted) return;
+
+                                        showDialog(
+                                          context: context,
+                                          builder: (BuildContext dialogContext) {
+                                            context.read<BudgieDatabase>().fetchCategories().then((value) {});
+                                            return MultiBlocProvider(
+                                              providers: [
+                                                BlocProvider<AddExpenseCategoryBtnsCubit>(create: (context) => AddExpenseCategoryBtnsCubit(null)),
+                                                BlocProvider<DatesSelectedCubit>(create: (context) => DatesSelectedCubit()),
+                                                BlocProvider<IsIncomeToggleCubit>(create: (context) => IsIncomeToggleCubit()),
+                                                BlocProvider<WarmModeToggleCubit>.value(value: context.read<WarmModeToggleCubit>()),
+                                                BlocProvider<SpendingOverviewBloc>.value(value: context.read<SpendingOverviewBloc>()),
+                                              ],
+                                              child: AddEditExpenseDialog(
+                                                editingExpense: null,
+                                                expenseCategories: expenseCategories,
+                                                incomeCategories: incomeCategories,
+                                              ),
+                                            );
+                                          },
+                                        );
+                                      }
+                                    case PageSelected.ExpensePlanning:
+                                      {
+                                        context.read<ExpensePlanBloc>().add(PlanAdd());
+                                      }
+                                    case PageSelected.BudgetSettings:
+                                    //  TODO:  Save budget to selected planning period
+                                    case PageSelected.UserSettings:
+                                  }
+                                },
+                                backgroundColor: warmModeToggled
+                                    ? Color.lerp(Color.fromARGB(255, 156, 101, 137), Colors.black, 0.35)
+                                    : Centre.secondaryColor,
+                                elevation: 5,
+
+                                child: Icon(
+                                  page == PageSelected.Overview || page == PageSelected.ExpensePlanning
+                                      ? Icons.add
+                                      : page == PageSelected.BudgetSettings
+                                      ? Icons.check
+                                      : page == PageSelected.UserSettings
+                                      ? Icons.import_export
+                                      : null,
+                                  color: Centre.offWhite,
+                                  size: 6.w,
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
               ),
         floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
         body: PageView(
@@ -225,10 +174,7 @@ class _LandingPageViewState extends State<LandingPageView> {
               providers: [BlocProvider<ToggleCubit>(create: (context) => ToggleCubit())],
               child: SpendingOverviewPage(pageController: controller),
             ),
-            MultiBlocProvider(
-              providers: [BlocProvider<TempTripRecordsCubit>(create: (context) => TempTripRecordsCubit())],
-              child: const AllExpensePlanningPage(),
-            ),
+            const AllExpensePlanningPage(),
 
             MultiBlocProvider(
               providers: [
@@ -264,16 +210,7 @@ class _LandingPageViewState extends State<LandingPageView> {
                 BlocProvider<CategoryBoxKeysCubit>(
                   create: (context) {
                     List<GlobalKey<CategoryBoxState>> newList = [];
-                    final List<String> categories = [
-                      "Groceries",
-                      "Entertainment",
-                      "House",
-                      "Gas",
-                      "Junk Food",
-                      "Ava",
-                      "Category 1",
-                      "Category 2",
-                    ];
+                    final List<String> categories = ["Groceries", "Entertainment", "House", "Gas", "Junk Food", "Ava", "Category 1", "Category 2"];
                     for (int i = 0; i < categories.length; i++) {
                       newList.add(GlobalKey<CategoryBoxState>());
                     }
@@ -282,16 +219,7 @@ class _LandingPageViewState extends State<LandingPageView> {
                 ),
                 BlocProvider<CategoryBoxTextsCubit>(
                   create: (context) {
-                    final List<String> categories = [
-                      "Groceries",
-                      "Entertainment",
-                      "House",
-                      "Gas",
-                      "Junk Food",
-                      "Ava",
-                      "Category 1",
-                      "Category 2",
-                    ];
+                    final List<String> categories = ["Groceries", "Entertainment", "House", "Gas", "Junk Food", "Ava", "Category 1", "Category 2"];
 
                     Map<String, String> newMap = {};
                     for (int i = 0; i < categories.length; i++) {
@@ -362,10 +290,7 @@ class ConditionalWarmFilter extends StatelessWidget {
         0,
       ]),
       child: ColorFiltered(
-        colorFilter: ColorFilter.mode(
-          const Color.fromARGB(255, 187, 159, 168).withValues(alpha: enabled ? 0.95 : 0),
-          BlendMode.softLight,
-        ),
+        colorFilter: ColorFilter.mode(const Color.fromARGB(255, 187, 159, 168).withValues(alpha: enabled ? 0.95 : 0), BlendMode.softLight),
         child: child,
       ),
     );

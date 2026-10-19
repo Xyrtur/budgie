@@ -2,7 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 class CustomDelayedDragStartListener extends ReorderableDelayedDragStartListener {
-  const CustomDelayedDragStartListener({super.key, required super.child, required super.index, super.enabled});
+  const CustomDelayedDragStartListener({super.key, required super.child, super.enabled, required super.index});
 
   @override
   MultiDragGestureRecognizer createRecognizer() {

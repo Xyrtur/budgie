@@ -23,8 +23,8 @@ class DialogInfoTextFieldState extends State<DialogInfoTextField> {
           return 'Can\'t be empty';
         } else if (text.length > 100) {
           return 'Too long';
-        } else if (!widget.isName && double.tryParse(text) == null) {
-          return 'Not a valid number';
+        } else if (!widget.isName && double.tryParse(text) == null && RegExp(r'^\d+(?:\.\d{1,2})?$').hasMatch(text)) {
+          return 'Enter a number with max two decimal places';
         }
         return null;
       },
@@ -32,9 +32,7 @@ class DialogInfoTextFieldState extends State<DialogInfoTextField> {
       keyboardType: widget.isName ? null : TextInputType.number,
 
       decoration: InputDecoration(
-        prefixIcon: widget.isName
-            ? null
-            : Text('\$ ', style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 14)),
+        prefixIcon: widget.isName ? null : Text('\$ ', style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 14)),
         prefixIconConstraints: widget.isName ? null : BoxConstraints(minWidth: 0, minHeight: 0),
         errorStyle: TextStyle(height: 0.5),
 

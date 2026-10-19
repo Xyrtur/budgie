@@ -7,13 +7,7 @@ class ExpensePlan {
   final DateTime endDate;
   final List<ExpensePlanEntry> planEntries;
 
-  ExpensePlan({
-    required this.planId,
-    required this.name,
-    required this.startDate,
-    required this.endDate,
-    required this.planEntries,
-  });
+  ExpensePlan({required this.planId, required this.name, required this.startDate, required this.endDate, required this.planEntries});
 
   ExpensePlan copyWith({String? newName, DateTime? newStartDate, DateTime? newEndDate}) {
     return ExpensePlan(

@@ -1,8 +1,10 @@
 import 'dart:ui';
 
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/expense_plan_bloc.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/datetime_ext.dart';
+import 'package:budgie/utils/repository.dart';
 import 'package:budgie/widgets/dialogs/edit_plan_entry_dialog.dart';
 import 'package:budgie/widgets/icon_button.dart';
 import 'package:budgie/widgets/settings_page/choose_color_button.dart';
@@ -15,17 +17,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 class ExpensePlanningPage extends StatelessWidget {
-  final String planName;
-  final DateTime startDate;
-  final DateTime endDate;
-  final List<Record> recordList;
-  const ExpensePlanningPage({
-    super.key,
-    required this.planName,
-    required this.recordList,
-    required this.startDate,
-    required this.endDate,
-  });
+  const ExpensePlanningPage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -33,82 +25,89 @@ class ExpensePlanningPage extends StatelessWidget {
       bottom: false,
       child: Scaffold(
         backgroundColor: Centre.bgColor,
-        body: Stack(
-          children: [
-            DragTarget<RecordType>(
-              onAcceptWithDetails: (details) {
-                context.read<TempTripRecordsCubit>().insertAt(planName: planName, type: details.data);
-              },
-              builder: (context, candidateData, rejectedData) {
-                return Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 5.w),
-                  child: SingleChildScrollView(
-                    child: Stack(
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.only(top: 3.h),
-                          child: CustomIconButton(
-                            onTap: () {
-                              Navigator.pop(context);
-                            },
-                            child: Icon(Icons.arrow_back, size: 6.w, color: Centre.primaryColor),
-                          ),
-                        ),
-                        Align(
-                          alignment: AlignmentGeometry.topRight,
-                          child: Padding(
-                            padding: EdgeInsets.only(top: 3.h),
-                            child: CustomIconButton(
-                              onTap: () {
-                                context.read<TempTripRecordsCubit>().delete(planName);
-                              },
-                              child: Icon(Icons.delete, size: 6.w, color: Centre.primaryColor),
-                            ),
-                          ),
-                        ),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+        body: BlocConsumer<ExpensePlanBloc, ExpensePlanState>(
+          listener: (_, state) {
+            if (state is AllPlansLoaded) {
+              Navigator.pop(context);
+            }
+          },
+          buildWhen: (previous, current) => current is ExpensePlanOpened,
+          builder: (_, state) {
+            (state as ExpensePlanOpened);
+            return Stack(
+              children: [
+                DragTarget<PlanEntriesCompanion>(
+                  onAcceptWithDetails: (details) {
+                    context.read<ExpensePlanBloc>().add(PlanEntryAddEdit(entry: details.data));
+                  },
+                  builder: (_, candidateData, rejectedData) {
+                    return Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 5.w),
+                      child: SingleChildScrollView(
+                        child: Stack(
                           children: [
-                            SizedBox(height: 5.h),
-                            GestureDetector(
-                              onTap: () {
-                                showDialog(
-                                  context: context,
-                                  builder: (_) {
-                                    return MultiBlocProvider(
-                                      providers: [
-                                        BlocProvider<DatesSelectedCubit>(
-                                          create: (context) => DatesSelectedCubit(dates: [startDate, endDate]),
-                                        ),
-                                        BlocProvider.value(value: context.read<WarmModeToggleCubit>()),
-                                      ],
-                                      child: EditPlanEntryDialog.titleInfo(name: planName),
-                                    );
-                                  },
-                                );
-                              },
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-
-                                children: [
-                                  Center(child: Text(planName, style: Centre.bigTitleText)),
-                                  Center(
-                                    child: Text(
-                                      startDate.isSameDate(other: endDate)
-                                          ? DateFormat('MMM, y').format(startDate)
-                                          : "${DateFormat('MMM, y').format(startDate)} - ${DateFormat('MMM, y').format(endDate)}",
-                                      style: Centre.titleText.copyWith(color: Colors.grey),
-                                    ),
-                                  ),
-                                ],
+                            Padding(
+                              padding: EdgeInsets.only(top: 3.h),
+                              child: CustomIconButton(
+                                onTap: () {
+                                  Navigator.pop(context);
+                                },
+                                child: Icon(Icons.arrow_back, size: 6.w, color: Centre.primaryColor),
                               ),
                             ),
-                            SizedBox(height: 4.h),
-                            BlocBuilder<TempTripRecordsCubit, Map<String, List<Record>>>(
-                              builder: (_, recordsMap) {
-                                return ReorderableListView.builder(
-                                  itemCount: recordList.length,
+                            Align(
+                              alignment: AlignmentGeometry.topRight,
+                              child: Padding(
+                                padding: EdgeInsets.only(top: 3.h),
+                                child: CustomIconButton(
+                                  onTap: () {
+                                    context.read<ExpensePlanBloc>().add(PlanDelete(id: state.plan.planId));
+                                  },
+                                  child: Icon(Icons.delete, size: 6.w, color: Centre.primaryColor),
+                                ),
+                              ),
+                            ),
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                SizedBox(height: 5.h),
+                                GestureDetector(
+                                  onTap: () {
+                                    showDialog(
+                                      context: context,
+                                      builder: (_) {
+                                        return MultiBlocProvider(
+                                          providers: [
+                                            BlocProvider<DatesSelectedCubit>(
+                                              create: (context) => DatesSelectedCubit(dates: [state.plan.startDate, state.plan.endDate]),
+                                            ),
+                                            BlocProvider.value(value: context.read<WarmModeToggleCubit>()),
+                                          ],
+                                          child: EditPlanEntryDialog.titleInfo(title: state.plan.name, planId: state.plan.planId),
+                                        );
+                                      },
+                                    );
+                                  },
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+
+                                    children: [
+                                      Center(child: Text(state.plan.name, style: Centre.bigTitleText)),
+                                      Center(
+                                        child: Text(
+                                          state.plan.startDate.isSameDate(other: state.plan.endDate)
+                                              ? DateFormat('MMM, y').format(state.plan.startDate)
+                                              : "${DateFormat('MMM, y').format(state.plan.startDate)} - ${DateFormat('MMM, y').format(state.plan.endDate)}",
+                                          style: Centre.titleText.copyWith(color: Colors.grey),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                SizedBox(height: 4.h),
+                                ReorderableListView.builder(
+                                  itemCount: state.plan.planEntries.length,
                                   shrinkWrap: true,
                                   physics: NeverScrollableScrollPhysics(),
                                   buildDefaultDragHandles: false,
@@ -131,27 +130,24 @@ class ExpensePlanningPage extends StatelessWidget {
                                   },
 
                                   onReorderItem: (oldIndex, newIndex) {
-                                    final movedItem = recordList.removeAt(oldIndex);
-                                    recordList.insert(newIndex, movedItem);
-                                    context.read<TempTripRecordsCubit>().reOrder(planName, recordList);
+                                    final newList = [...state.plan.planEntries];
+                                    final movedItem = state.plan.planEntries.removeAt(oldIndex);
+                                    newList.insert(newIndex, movedItem);
+                                    context.read<ExpensePlanBloc>().add(EntriesReorder(newList: newList, planId: state.plan.planId));
                                   },
                                   itemBuilder: (BuildContext _, int index) {
-                                    return recordList[index].type == RecordType.total
+                                    return state.plan.planEntries[index].entry.recordType == RecordType.sectionTotal
                                         ? DraggableRecord(
                                             key: ValueKey(index),
 
-                                            record: recordList[index],
-                                            planName: planName,
-                                            index: index,
+                                            record: state.plan.planEntries[index],
                                             onTap: () {
                                               showDialog(
                                                 context: context,
                                                 builder: (_) {
                                                   return BlocProvider.value(
                                                     value: context.read<WarmModeToggleCubit>(),
-                                                    child: EditPlanEntryDialog.sectionName(
-                                                      name: recordList[index].name,
-                                                    ),
+                                                    child: EditPlanEntryDialog.entry(record: state.plan.planEntries[index]),
                                                   );
                                                 },
                                               );
@@ -159,12 +155,13 @@ class ExpensePlanningPage extends StatelessWidget {
                                             contents: [
                                               SizedBox(width: 3.w),
                                               BlocProvider<ChooseColorCubit>(
-                                                create: (context) => ChooseColorCubit(recordList[index].colors),
+                                                create: (context) => ChooseColorCubit(state.plan.planEntries[index].colors),
                                                 child: ChooseColorBtn(
                                                   categoryName: null,
                                                   inExpensePlansPage: true,
-                                                  // TODO: only give colors of the records currently present
-                                                  colorsToChooseFrom: ([...Centre.colors]..shuffle()).sublist(0, 12),
+                                                  editingEntryColors: false,
+                                                  planId: state.plan.planId,
+                                                  entryId: state.plan.planEntries[index].entry.id,
                                                 ),
                                               ),
                                               SizedBox(width: 3.w),
@@ -178,17 +175,16 @@ class ExpensePlanningPage extends StatelessWidget {
                                                 ),
                                               ),
                                               Text(
-                                                " ${recordList[index].value.toStringAsFixed(2)}",
+                                                " ${(state.plan.planEntries[index].entry.amount! / 100).toStringAsFixed(2)}",
                                                 style: Centre.semiTitle2Text,
                                               ),
                                             ],
                                           )
-                                        : recordList[index].type == RecordType.entry
+                                        : state.plan.planEntries[index].entry.recordType == RecordType.entry
                                         ? DraggableRecord(
                                             key: ValueKey(index),
-                                            record: recordList[index],
-                                            planName: planName,
-                                            index: index,
+                                            record: state.plan.planEntries[index],
+
                                             onTap: () {
                                               showDialog(
                                                 context: context,
@@ -196,69 +192,57 @@ class ExpensePlanningPage extends StatelessWidget {
                                                   return MultiBlocProvider(
                                                     providers: [
                                                       BlocProvider<ChooseColorCubit>(
-                                                        create: (context) => ChooseColorCubit(recordList[index].colors),
+                                                        create: (context) => ChooseColorCubit(state.plan.planEntries[index].colors),
                                                       ),
                                                       BlocProvider<DatesSelectedCubit>(
                                                         create: (context) => DatesSelectedCubit(
                                                           dates: [
-                                                            recordList[index].startDate,
-                                                            recordList[index].endDate,
+                                                            state.plan.planEntries[index].entry.startDate,
+                                                            state.plan.planEntries[index].entry.endDate,
                                                           ],
                                                         ),
                                                       ),
 
                                                       BlocProvider.value(value: context.read<WarmModeToggleCubit>()),
                                                     ],
-                                                    child: EditPlanEntryDialog.entry(
-                                                      name: recordList[index].name,
-                                                      colors: recordList[index].colors,
-                                                      amount: recordList[index].value,
-                                                    ),
+                                                    child: EditPlanEntryDialog.entry(record: state.plan.planEntries[index]),
                                                   );
                                                 },
                                               );
                                             },
                                             contents: [
-                                              recordList[index].startDate != null
+                                              state.plan.planEntries[index].entry.startDate != null
                                                   ? Container(
                                                       margin: EdgeInsets.only(left: 2.w),
-                                                      padding: EdgeInsetsGeometry.symmetric(
-                                                        horizontal: 2.w,
-                                                        vertical: 0.5.h,
-                                                      ),
+                                                      padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w, vertical: 0.5.h),
                                                       decoration: BoxDecoration(
-                                                        border: BoxBorder.all(
-                                                          color: Color(recordList[index].colors[0]),
-                                                        ),
+                                                        border: BoxBorder.all(color: Color(state.plan.planEntries[index].colors[0])),
                                                         borderRadius: BorderRadius.circular(8),
                                                       ),
                                                       child: Text(
-                                                        "${DateFormat('MMM d').format(recordList[index].startDate!)} - ${DateFormat('MMM d').format(recordList[index].endDate!)}",
+                                                        "${DateFormat('MMM d').format(state.plan.planEntries[index].entry.startDate!)}${(state.plan.planEntries[index].entry.endDate == null) ? "" : " - ${DateFormat('MMM d').format(state.plan.planEntries[index].entry.endDate!)}"}",
                                                         style: Centre.listText,
                                                       ),
                                                     )
                                                   : SizedBox(),
                                               Spacer(),
                                               Text(
-                                                recordList[index].value.toStringAsFixed(2),
+                                                (state.plan.planEntries[index].entry.amount! / 100).toStringAsFixed(2),
                                                 style: Centre.semiTitle2Text,
                                               ),
                                             ],
                                           )
                                         : DraggableRecord(
                                             key: ValueKey(index),
-                                            record: recordList[index],
-                                            planName: planName,
-                                            index: index,
+                                            record: state.plan.planEntries[index],
+
                                             onTap: () {
                                               showDialog(
                                                 context: context,
                                                 builder: (_) {
                                                   return BlocProvider.value(
                                                     value: context.read<WarmModeToggleCubit>(),
-                                                    child: EditPlanEntryDialog.sectionName(
-                                                      name: recordList[index].name,
-                                                    ),
+                                                    child: EditPlanEntryDialog.entry(record: state.plan.planEntries[index]),
                                                   );
                                                 },
                                               );
@@ -277,110 +261,108 @@ class ExpensePlanningPage extends StatelessWidget {
                                             ],
                                           );
                                   },
-                                );
-                              },
+                                ),
+                                SizedBox(height: 30.h),
+                              ],
                             ),
-                            SizedBox(height: 30.h),
                           ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+
+                Align(
+                  alignment: AlignmentGeometry.bottomRight,
+                  child: Container(
+                    margin: EdgeInsets.only(right: 5.w, bottom: 5.h),
+                    padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(4),
+                      border: BoxBorder.all(color: Centre.secondaryColor, width: 0.2.w),
+                      color: Centre.cardColor,
+                      boxShadow: [BoxShadow(color: Centre.shadowbgColor, offset: Offset(0, 2), blurRadius: 6, spreadRadius: 0)],
+                    ),
+                    child: Text("Total      \$5,678.34", style: Centre.semiTitle2Text),
+                  ),
+                ),
+
+                Align(
+                  alignment: AlignmentGeometry.bottomLeft,
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: 5.h),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        RecordBucket(
+                          type: RecordType.sectionTotal,
+                          feedback: Row(
+                            children: [
+                              Text("Total", style: Centre.semiTitle2Text),
+                              SizedBox(width: 3.w),
+                              Container(
+                                margin: EdgeInsets.only(right: 2.w),
+                                width: 6.w,
+                                height: 6.w,
+                                decoration: BoxDecoration(
+                                  color: Colors.transparent,
+                                  border: Border.all(color: Colors.white, width: 1.5),
+                                  borderRadius: BorderRadius.all(Radius.circular(5)),
+                                ),
+                              ),
+                              Expanded(
+                                child: Container(
+                                  color: Colors.transparent,
+                                  height: 4.h,
+                                  child: Center(
+                                    child: DottedLine(dashGapLength: 1.5.w, dashColor: Colors.grey),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          bucketName: "Total",
+                        ),
+                        RecordBucket(
+                          type: RecordType.entry,
+                          feedback: Row(
+                            children: [
+                              Text("Placeholder Entry", style: Centre.semiTitle2Text),
+                              Spacer(),
+                              Text("\$123.45", style: Centre.semiTitle2Text),
+                            ],
+                          ),
+                          bucketName: "Entries",
+                        ),
+
+                        RecordBucket(
+                          type: RecordType.sectionTitle,
+                          feedback: Row(
+                            children: [
+                              Text("Placeholder Section", style: Centre.semiTitle2Text),
+                              SizedBox(width: 3.w),
+
+                              Expanded(
+                                child: Container(
+                                  color: Colors.transparent,
+                                  height: 2.h,
+                                  child: Center(
+                                    child: DottedLine(dashGapLength: 1.5.w, dashColor: Colors.grey),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          bucketName: "Sections",
                         ),
                       ],
                     ),
                   ),
-                );
-              },
-            ),
-
-            Align(
-              alignment: AlignmentGeometry.bottomRight,
-              child: Container(
-                margin: EdgeInsets.only(right: 5.w, bottom: 5.h),
-                padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(4),
-                  border: BoxBorder.all(color: Centre.secondaryColor, width: 0.2.w),
-                  color: Centre.cardColor,
-                  boxShadow: [
-                    BoxShadow(color: Centre.shadowbgColor, offset: Offset(0, 2), blurRadius: 6, spreadRadius: 0),
-                  ],
                 ),
-                child: Text("Total      \$5,678.34", style: Centre.semiTitle2Text),
-              ),
-            ),
-
-            Align(
-              alignment: AlignmentGeometry.bottomLeft,
-              child: Padding(
-                padding: EdgeInsets.only(bottom: 5.h),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    RecordBucket(
-                      type: RecordType.total,
-                      feedback: Row(
-                        children: [
-                          Text("Total", style: Centre.semiTitle2Text),
-                          SizedBox(width: 3.w),
-                          Container(
-                            margin: EdgeInsets.only(right: 2.w),
-                            width: 6.w,
-                            height: 6.w,
-                            decoration: BoxDecoration(
-                              color: Colors.transparent,
-                              border: Border.all(color: Colors.white, width: 1.5),
-                              borderRadius: BorderRadius.all(Radius.circular(5)),
-                            ),
-                          ),
-                          Expanded(
-                            child: Container(
-                              color: Colors.transparent,
-                              height: 4.h,
-                              child: Center(
-                                child: DottedLine(dashGapLength: 1.5.w, dashColor: Colors.grey),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      bucketName: "Total",
-                    ),
-                    RecordBucket(
-                      type: RecordType.entry,
-                      feedback: Row(
-                        children: [
-                          Text("Placeholder Entry", style: Centre.semiTitle2Text),
-                          Spacer(),
-                          Text("\$123.45", style: Centre.semiTitle2Text),
-                        ],
-                      ),
-                      bucketName: "Entries",
-                    ),
-
-                    RecordBucket(
-                      type: RecordType.title,
-                      feedback: Row(
-                        children: [
-                          Text("Placeholder Section", style: Centre.semiTitle2Text),
-                          SizedBox(width: 3.w),
-
-                          Expanded(
-                            child: Container(
-                              color: Colors.transparent,
-                              height: 2.h,
-                              child: Center(
-                                child: DottedLine(dashGapLength: 1.5.w, dashColor: Colors.grey),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      bucketName: "Sections",
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     );

@@ -39,6 +39,7 @@ class SettingsEditingTextCubit extends Cubit<String> {
 /// This cubit tracks what color is selected in the color dialog on the settings page.
 ///
 /// The initial state is the old color of the category.
+
 class ChooseColorCubit extends Cubit<List<int>> {
   final List<int> colorList;
   ChooseColorCubit(this.colorList) : super(colorList);
@@ -226,16 +227,7 @@ class IsIncomeToggleCubit extends Cubit<bool> {
   }
 }
 
-enum RecordType { entry, total, title }
-
-typedef Record = ({
-  String name,
-  DateTime? startDate,
-  DateTime? endDate,
-  List<int> colors,
-  double value,
-  RecordType type,
-});
+typedef Record = ({String name, DateTime? startDate, DateTime? endDate, List<int> colors, double value});
 
 class TempTripRecordsCubit extends Cubit<Map<String, List<Record>>> {
   TempTripRecordsCubit()

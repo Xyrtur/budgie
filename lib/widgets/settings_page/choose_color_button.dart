@@ -1,6 +1,7 @@
 import 'package:aligned_dialog/aligned_dialog.dart';
 import 'package:budgie/blocs/cubits.dart';
 import 'package:budgie/utils/centre.dart';
+import 'package:budgie/utils/repository.dart';
 import 'package:budgie/widgets/dialogs/choose_color_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,14 +9,11 @@ import 'package:sizer/sizer.dart';
 
 class ChooseColorBtn extends StatelessWidget {
   final String? categoryName;
+  final bool? editingEntryColors;
+  final int? planId;
+  final int? entryId;
   final bool inExpensePlansPage;
-  final List<Color> colorsToChooseFrom;
-  const ChooseColorBtn({
-    super.key,
-    required this.categoryName,
-    this.inExpensePlansPage = false,
-    this.colorsToChooseFrom = Centre.colors,
-  });
+  const ChooseColorBtn({super.key, required this.categoryName, this.inExpensePlansPage = false, this.editingEntryColors, this.planId, this.entryId});
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +36,7 @@ class ChooseColorBtn extends StatelessWidget {
                               BlocProvider<ChooseColorCubit>.value(value: context.read<ChooseColorCubit>()),
                               BlocProvider<WarmModeToggleCubit>.value(value: context.read<WarmModeToggleCubit>()),
                             ],
-                            child: ChooseColorDialog(colorsToChooseFrom: colorsToChooseFrom, inSettingsPage: true),
+                            child: ChooseColorDialog(colorsToChooseFrom: Centre.colors, inSettingsPage: true),
                           );
                         },
                       ).then((_) {
@@ -60,9 +58,20 @@ class ChooseColorBtn extends StatelessWidget {
                     ),
                   )
                 : GestureDetector(
-                    onTap: () {
+                    onTap: () async {
                       // Stops focus from going back to text fields after dialog closes
                       FocusManager.instance.primaryFocus?.unfocus();
+
+                      List<Color> colorsToChooseFrom = [];
+                      if (editingEntryColors!) {
+                        colorsToChooseFrom = Centre.colors;
+                      } else {
+                        colorsToChooseFrom = (await context.read<BudgieDatabase>().fetchEntryColorsForPlan(
+                          planId!,
+                        )).map((value) => Color(value)).toList();
+                      }
+
+                      if (!context.mounted) return;
 
                       showAlignedDialog(
                         followerAnchor: Alignment.topLeft,
@@ -70,7 +79,7 @@ class ChooseColorBtn extends StatelessWidget {
                         barrierColor: Colors.transparent,
                         offset: Offset(0, 1.h),
                         context: context,
-                        builder: (BuildContext dialogContext) => MultiBlocProvider(
+                        builder: (_) => MultiBlocProvider(
                           providers: [
                             BlocProvider<ChooseColorCubit>.value(value: context.read<ChooseColorCubit>()),
                             BlocProvider<WarmModeToggleCubit>.value(value: context.read<WarmModeToggleCubit>()),
@@ -78,9 +87,15 @@ class ChooseColorBtn extends StatelessWidget {
                           child: ChooseColorDialog(colorsToChooseFrom: colorsToChooseFrom, inSettingsPage: false),
                         ),
                       ).then((_) {
-                        if (context.read<ChooseColorCubit>().state.isNotEmpty) {
-                          // TODO: update colors in trip records
-                        }
+                        if (!context.mounted) return;
+
+                        // TODO: remove all colors to do with entryId in planentrycolors table
+
+                        // add row for each color added
+
+                        // recalculate totals
+
+                        if (context.read<ChooseColorCubit>().state.isNotEmpty) {}
                       });
                     },
                     child: colorList.isEmpty

@@ -53,13 +53,17 @@ class Plans extends Table {
   late final Column<DateTime> endDate = dateTime().check(endDate.isBiggerThan(startDate))();
 }
 
+enum RecordType { entry, sectionTotal, sectionTitle }
+
 class PlanEntries extends Table {
   late final id = integer().autoIncrement()();
   late final planId = integer().references(Plans, #id, onDelete: KeyAction.cascade)();
+  late final name = text()();
   late final position = integer()();
-  late final startDate = dateTime()();
-  late final endDate = dateTime()();
-  late final amount = integer()();
+  late final recordType = intEnum<RecordType>()();
+  late final startDate = dateTime().nullable()();
+  late final endDate = dateTime().nullable()();
+  late final amount = integer().nullable()();
 
   // No two entries can have the same position in a trip
   @override

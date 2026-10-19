@@ -1,35 +1,27 @@
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/expense_plan_bloc.dart';
+import 'package:budgie/models/expense_plan_models.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
+import 'package:budgie/utils/repository.dart';
 import 'package:budgie/widgets/dialogs/dialog_textfield.dart';
 import 'package:budgie/widgets/icon_button.dart';
 import 'package:budgie/widgets/settings_page/choose_color_button.dart';
 import 'package:budgie/widgets/settings_page/month_year_picker.dart';
 import 'package:calendar_date_picker2/calendar_date_picker2.dart';
+import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 class EditPlanEntryDialog extends StatelessWidget {
-  final String name;
-  final List<int> colors;
-  final double amount;
-  final bool isEntry;
-  final bool isTitle;
-  EditPlanEntryDialog.entry({super.key, required this.name, required this.colors, required this.amount})
-    : isEntry = true,
-      isTitle = false;
-  EditPlanEntryDialog.sectionName({super.key, required this.name})
-    : colors = [],
-      amount = 0,
-      isEntry = false,
-      isTitle = false;
-  EditPlanEntryDialog.titleInfo({super.key, required this.name})
-    : colors = [],
-      amount = 0,
-      isEntry = false,
-      isTitle = true;
+  final ExpensePlanEntry? record;
+  final String? title;
+  final int? planId;
+  EditPlanEntryDialog.entry({super.key, required this.record}) : title = null, planId = null;
+  EditPlanEntryDialog.titleInfo({super.key, required this.title, required this.planId}) : record = null;
+
   final formKey = GlobalKey<FormState>();
   final TextEditingController amountController = TextEditingController();
   final TextEditingController nameController = TextEditingController();
@@ -38,8 +30,8 @@ class EditPlanEntryDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    nameController.text = name;
-    amountController.text = amount.toStringAsFixed(2);
+    nameController.text = record?.entry.name ?? title!;
+    amountController.text = (record?.entry.amount ?? 0).toStringAsFixed(2);
 
     startDateResult.addListener(() {
       context.read<DatesSelectedCubit>().updateStart(date: startDateResult.value);
@@ -53,7 +45,7 @@ class EditPlanEntryDialog extends StatelessWidget {
       backgroundColor: Centre.dialogBgColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
       elevation: 1,
-      insetPadding: EdgeInsets.symmetric(horizontal: isEntry ? 0 : 15.w),
+      insetPadding: EdgeInsets.symmetric(horizontal: record != null ? 0 : 15.w),
       content: BlocBuilder<WarmModeToggleCubit, bool>(
         builder: (_, warmModeToggled) {
           return ClipRRect(
@@ -78,18 +70,16 @@ class EditPlanEntryDialog extends StatelessWidget {
                               Expanded(
                                 child: Container(
                                   padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 4.w),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF232536),
-                                    borderRadius: BorderRadius.circular(7),
-                                  ),
+                                  decoration: BoxDecoration(color: const Color(0xFF232536), borderRadius: BorderRadius.circular(7)),
                                   child: DialogInfoTextField(isName: true, controller: nameController),
                                 ),
                               ),
-                              if (isEntry) ...[
+                              if (record != null) ...[
                                 SizedBox(width: 3.w),
                                 CustomIconButton(
                                   onTap: () {
-                                    //TODO: delete the entry
+                                    context.read<ExpensePlanBloc>().add(PlanEntryDelete(entryId: record!.entry.id, planId: record!.entry.planId));
+                                    Navigator.pop(context);
                                   },
                                   child: Icon(Icons.delete, size: 6.w, color: Centre.primaryColor),
                                 ),
@@ -97,11 +87,9 @@ class EditPlanEntryDialog extends StatelessWidget {
                             ],
                           ),
                         ),
-                        SizedBox(height: isTitle ? 1.h : 3.h),
-                        if (isTitle) ...[
-                          DatePickerRow(startDateResult: startDateResult, endDateResult: endDateResult, isTitle: true),
-                        ],
-                        if (isEntry) ...[
+                        SizedBox(height: record?.entry.recordType == RecordType.sectionTitle ? 1.h : 3.h),
+                        if (title != null) ...[DatePickerRow(startDateResult: startDateResult, endDateResult: endDateResult, isTitle: true)],
+                        if (record != null) ...[
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: 5.w),
                             child: Row(
@@ -110,14 +98,13 @@ class EditPlanEntryDialog extends StatelessWidget {
                                 SizedBox(width: 3.w),
                                 Container(
                                   padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 3.w),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF232536),
-                                    borderRadius: BorderRadius.circular(7),
-                                  ),
+                                  decoration: BoxDecoration(color: const Color(0xFF232536), borderRadius: BorderRadius.circular(7)),
                                   child: ChooseColorBtn(
                                     categoryName: null,
                                     inExpensePlansPage: true,
-                                    colorsToChooseFrom: (Centre.colors),
+                                    planId: record?.entry.planId,
+                                    editingEntryColors: true,
+                                    entryId: record?.entry.id,
                                   ),
                                 ),
                               ],
@@ -125,11 +112,7 @@ class EditPlanEntryDialog extends StatelessWidget {
                           ),
                           SizedBox(height: 1.h),
 
-                          DatePickerRow(
-                            startDateResult: startDateResult,
-                            endDateResult: endDateResult,
-                            isTitle: isTitle,
-                          ),
+                          DatePickerRow(startDateResult: startDateResult, endDateResult: endDateResult, isTitle: title != null),
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
                             child: Row(
@@ -139,10 +122,7 @@ class EditPlanEntryDialog extends StatelessWidget {
 
                                 Container(
                                   padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 3.w),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF232536),
-                                    borderRadius: BorderRadius.circular(7),
-                                  ),
+                                  decoration: BoxDecoration(color: const Color(0xFF232536), borderRadius: BorderRadius.circular(7)),
                                   width: 27.w,
                                   child: DialogInfoTextField(isName: false, controller: amountController),
                                 ),
@@ -156,10 +136,11 @@ class EditPlanEntryDialog extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.end,
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              if (!isEntry && !isTitle) ...[
+                              if (record?.entry.recordType == RecordType.sectionTitle) ...[
                                 CustomIconButton(
                                   onTap: () {
-                                    //TODO: delete the entry
+                                    context.read<ExpensePlanBloc>().add(PlanEntryDelete(entryId: record!.entry.id, planId: record!.entry.planId));
+                                    Navigator.pop(context);
                                   },
                                   child: Icon(Icons.delete, size: 6.w, color: Centre.primaryColor),
                                 ),
@@ -174,7 +155,45 @@ class EditPlanEntryDialog extends StatelessWidget {
                               SizedBox(width: 3.w),
 
                               CustomIconButton(
-                                onTap: () {},
+                                onTap: () {
+                                  if (formKey.currentState!.validate()) {
+                                    if (title != null) {
+                                      if (context.read<DatesSelectedCubit>().dates.first == null) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text('Please choose starting date', style: Centre.listText),
+                                            behavior: SnackBarBehavior.floating, // Makes it float like a toast
+                                            duration: const Duration(seconds: 2), // Auto-dismisses
+                                          ),
+                                        );
+                                        return;
+                                      }
+                                      context.read<ExpensePlanBloc>().add(
+                                        PlanEdit(
+                                          planId: planId!,
+                                          name: nameController.text,
+                                          startDate: context.read<DatesSelectedCubit>().dates.first!,
+                                          endDate: context.read<DatesSelectedCubit>().dates.last ?? context.read<DatesSelectedCubit>().dates.first!,
+                                        ),
+                                      );
+                                    } else {
+                                      context.read<ExpensePlanBloc>().add(
+                                        PlanEntryAddEdit(
+                                          entry: PlanEntriesCompanion(
+                                            id: Value(record!.entry.id),
+                                            name: Value(nameController.text),
+                                            amount: Value((double.parse(amountController.text) * 100).round()),
+                                            startDate: Value(context.read<DatesSelectedCubit>().dates.first),
+                                            endDate: Value(context.read<DatesSelectedCubit>().dates.last),
+                                            position: Value(record!.entry.position),
+                                            recordType: Value(record!.entry.recordType),
+                                            planId: Value(record!.entry.planId),
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                  }
+                                },
                                 child: Icon(Icons.check, size: 6.w, color: Centre.primaryColor),
                               ),
                             ],
@@ -204,176 +223,181 @@ class DatePickerRow extends StatelessWidget {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 5.w),
       padding: EdgeInsets.symmetric(vertical: 1.5.h),
-      decoration: isTitle
-          ? null
-          : BoxDecoration(color: const Color(0xFF232536), borderRadius: BorderRadius.circular(7)),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        mainAxisAlignment: MainAxisAlignment.center,
+      decoration: isTitle ? null : BoxDecoration(color: const Color(0xFF232536), borderRadius: BorderRadius.circular(7)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Column(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              isTitle ? SizedBox() : Text("Start Date", style: Centre.semiTitleText),
-              CustomIconButton(
-                onTap: () async {
-                  if (isTitle) {
-                    // Stops focus from going back to text fields after dialog closes
-                    FocusManager.instance.primaryFocus?.unfocus();
+              Column(
+                children: [
+                  isTitle ? SizedBox() : Text("Start Date", style: Centre.semiTitleText),
+                  CustomIconButton(
+                    onTap: () async {
+                      if (isTitle) {
+                        // Stops focus from going back to text fields after dialog closes
+                        FocusManager.instance.primaryFocus?.unfocus();
 
-                    showDialog(
-                      context: context,
-                      builder: (_) => BlocProvider<WarmModeToggleCubit>.value(
-                        value: context.read<WarmModeToggleCubit>(),
-                        child: CustomMonthPicker(dateSelected: context.read<DatesSelectedCubit>().state.first),
-                      ),
-                    ).then((date) {
-                      startDateResult.value = date;
-                    });
-                  } else {
-                    // Stops focus from going back to text fields after dialog closes
-                    FocusManager.instance.primaryFocus?.unfocus();
+                        showDialog(
+                          context: context,
+                          builder: (_) => BlocProvider<WarmModeToggleCubit>.value(
+                            value: context.read<WarmModeToggleCubit>(),
+                            child: CustomMonthPicker(dateSelected: context.read<DatesSelectedCubit>().state.first),
+                          ),
+                        ).then((date) {
+                          startDateResult.value = date;
+                        });
+                      } else {
+                        // Stops focus from going back to text fields after dialog closes
+                        FocusManager.instance.primaryFocus?.unfocus();
 
-                    List<DateTime?>? results = await showCalendarDatePicker2Dialog(
-                      dialogBackgroundColor: Centre.dialogBgColor,
-                      barrierColor: Colors.transparent,
-                      borderRadius: BorderRadius.circular(40),
-                      context: context,
-                      config: CalendarDatePicker2WithActionButtonsConfig(
-                        weekdayLabelTextStyle: Centre.semiTitle2Text.copyWith(color: Centre.accentColor),
-                        controlsTextStyle: Centre.semiTitle2Text,
-                        gapBetweenCalendarAndButtons: 0,
-                        closeDialogOnCancelTapped: true,
-                        cancelButtonTextStyle: Centre.semiTitle2Text,
-                        okButton: Container(
-                          margin: EdgeInsets.only(right: 3.w),
-                          child: Text("OK", style: Centre.semiTitle2Text),
-                        ),
-                        dayTextStyle: Centre.listText,
-                        calendarType: CalendarDatePicker2Type.single,
-                        centerAlignModePicker: true,
-                        modePickerBuilder:
-                            ({
-                              required DateTime monthDate,
-                              required CalendarDatePicker2Mode viewMode,
-                              bool? isMonthPicker,
-                            }) {
+                        List<DateTime?>? results = await showCalendarDatePicker2Dialog(
+                          dialogBackgroundColor: Centre.dialogBgColor,
+                          barrierColor: Colors.transparent,
+                          borderRadius: BorderRadius.circular(40),
+                          context: context,
+                          config: CalendarDatePicker2WithActionButtonsConfig(
+                            weekdayLabelTextStyle: Centre.semiTitle2Text.copyWith(color: Centre.accentColor),
+                            controlsTextStyle: Centre.semiTitle2Text,
+                            gapBetweenCalendarAndButtons: 0,
+                            closeDialogOnCancelTapped: true,
+                            cancelButtonTextStyle: Centre.semiTitle2Text,
+                            okButton: Container(
+                              margin: EdgeInsets.only(right: 3.w),
+                              child: Text("OK", style: Centre.semiTitle2Text),
+                            ),
+                            dayTextStyle: Centre.listText,
+                            calendarType: CalendarDatePicker2Type.single,
+                            centerAlignModePicker: true,
+                            modePickerBuilder: ({required DateTime monthDate, required CalendarDatePicker2Mode viewMode, bool? isMonthPicker}) {
                               if (isMonthPicker ?? false) {
-                                return Center(
-                                  child: Text(DateFormat('   MMMM').format(monthDate), style: Centre.semiTitleText),
-                                );
+                                return Center(child: Text(DateFormat('   MMMM').format(monthDate), style: Centre.semiTitleText));
                               }
 
                               return const SizedBox.shrink();
                             },
-                        firstDate: DateTime.now().subtract(Duration(days: 365)),
-                        lastDate: DateTime.now().add(Duration(days: 365)),
-                        currentDate: DateTime.now(),
-                        selectedDayTextStyle: Centre.listText.copyWith(color: Colors.black),
-                        selectedDayHighlightColor: Centre.primaryColor,
-                      ),
-                      dialogSize: Size(85.w, 53.h),
-                      value: [context.read<DatesSelectedCubit>().state.last],
-                    );
-                    startDateResult.value = results?.first;
-                  }
-                },
-                child: Icon(Icons.calendar_month, size: 6.w, color: Centre.primaryColor),
+                            firstDate: DateTime.now().subtract(Duration(days: 365)),
+                            lastDate: DateTime.now().add(Duration(days: 365)),
+                            currentDate: DateTime.now(),
+                            selectedDayTextStyle: Centre.listText.copyWith(color: Colors.black),
+                            selectedDayHighlightColor: Centre.primaryColor,
+                          ),
+                          dialogSize: Size(85.w, 53.h),
+                          value: [context.read<DatesSelectedCubit>().state.last],
+                        );
+                        startDateResult.value = results?.first;
+                      }
+                    },
+                    child: Icon(Icons.calendar_month, size: 6.w, color: Centre.primaryColor),
+                  ),
+                  SizedBox(height: 0.5.h),
+                  BlocBuilder<DatesSelectedCubit, List<DateTime?>>(
+                    builder: (_, dateChosen) {
+                      return Text(
+                        dateChosen.first != null ? DateFormat(isTitle ? 'MMM, y' : 'MMM d').format(dateChosen.first!) : "N/A",
+                        style: Centre.semiTitle2Text,
+                      );
+                    },
+                  ),
+                ],
               ),
-              SizedBox(height: 0.5.h),
-              BlocBuilder<DatesSelectedCubit, List<DateTime?>>(
-                builder: (_, dateChosen) {
-                  return Text(
-                    dateChosen.first != null
-                        ? DateFormat(isTitle ? 'MMM, y' : 'MMM d').format(dateChosen.first!)
-                        : "N/A",
-                    style: Centre.semiTitle2Text,
-                  );
-                },
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 2.w),
+                child: Icon(Icons.chevron_right, size: 6.w, color: Centre.offWhite),
               ),
-            ],
-          ),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 2.w),
-            child: Icon(Icons.chevron_right, size: 6.w, color: Centre.offWhite),
-          ),
-          Column(
-            children: [
-              isTitle ? SizedBox() : Text("End Date", style: Centre.semiTitleText),
-              CustomIconButton(
-                onTap: () async {
-                  if (isTitle) {
-                    // Stops focus from going back to text fields after dialog closes
-                    FocusManager.instance.primaryFocus?.unfocus();
+              Column(
+                children: [
+                  isTitle ? SizedBox() : Text("End Date", style: Centre.semiTitleText),
+                  CustomIconButton(
+                    onTap: () async {
+                      if (isTitle) {
+                        // Stops focus from going back to text fields after dialog closes
+                        FocusManager.instance.primaryFocus?.unfocus();
 
-                    showDialog(
-                      context: context,
-                      builder: (_) => BlocProvider<WarmModeToggleCubit>.value(
-                        value: context.read<WarmModeToggleCubit>(),
-                        child: CustomMonthPicker(dateSelected: context.read<DatesSelectedCubit>().state.first),
-                      ),
-                    ).then((date) {
-                      endDateResult.value = date;
-                    });
-                  } else {
-                    // Stops focus from going back to text fields after dialog closes
-                    FocusManager.instance.primaryFocus?.unfocus();
+                        showDialog(
+                          context: context,
+                          builder: (_) => BlocProvider<WarmModeToggleCubit>.value(
+                            value: context.read<WarmModeToggleCubit>(),
+                            child: CustomMonthPicker(dateSelected: context.read<DatesSelectedCubit>().state.last),
+                          ),
+                        ).then((date) {
+                          endDateResult.value = date;
+                        });
+                      } else {
+                        // Stops focus from going back to text fields after dialog closes
+                        FocusManager.instance.primaryFocus?.unfocus();
 
-                    List<DateTime?>? results = await showCalendarDatePicker2Dialog(
-                      dialogBackgroundColor: Centre.dialogBgColor,
-                      barrierColor: Colors.transparent,
-                      borderRadius: BorderRadius.circular(40),
-                      context: context,
-                      config: CalendarDatePicker2WithActionButtonsConfig(
-                        weekdayLabelTextStyle: Centre.semiTitle2Text.copyWith(color: Centre.accentColor),
-                        controlsTextStyle: Centre.semiTitle2Text,
-                        gapBetweenCalendarAndButtons: 0,
-                        closeDialogOnCancelTapped: true,
-                        cancelButtonTextStyle: Centre.semiTitle2Text,
-                        okButton: Container(
-                          margin: EdgeInsets.only(right: 3.w),
-                          child: Text("OK", style: Centre.semiTitle2Text),
-                        ),
-                        dayTextStyle: Centre.listText,
-                        calendarType: CalendarDatePicker2Type.single,
-                        centerAlignModePicker: true,
-                        modePickerBuilder:
-                            ({
-                              required DateTime monthDate,
-                              required CalendarDatePicker2Mode viewMode,
-                              bool? isMonthPicker,
-                            }) {
+                        List<DateTime?>? results = await showCalendarDatePicker2Dialog(
+                          dialogBackgroundColor: Centre.dialogBgColor,
+                          barrierColor: Colors.transparent,
+                          borderRadius: BorderRadius.circular(40),
+                          context: context,
+                          config: CalendarDatePicker2WithActionButtonsConfig(
+                            weekdayLabelTextStyle: Centre.semiTitle2Text.copyWith(color: Centre.accentColor),
+                            controlsTextStyle: Centre.semiTitle2Text,
+                            gapBetweenCalendarAndButtons: 0,
+                            closeDialogOnCancelTapped: true,
+                            cancelButtonTextStyle: Centre.semiTitle2Text,
+                            okButton: Container(
+                              margin: EdgeInsets.only(right: 3.w),
+                              child: Text("OK", style: Centre.semiTitle2Text),
+                            ),
+                            dayTextStyle: Centre.listText,
+                            calendarType: CalendarDatePicker2Type.single,
+                            centerAlignModePicker: true,
+                            modePickerBuilder: ({required DateTime monthDate, required CalendarDatePicker2Mode viewMode, bool? isMonthPicker}) {
                               if (isMonthPicker ?? false) {
-                                return Center(
-                                  child: Text(DateFormat('   MMMM').format(monthDate), style: Centre.semiTitleText),
-                                );
+                                return Center(child: Text(DateFormat('   MMMM').format(monthDate), style: Centre.semiTitleText));
                               }
 
                               return const SizedBox.shrink();
                             },
-                        firstDate: DateTime.now().subtract(Duration(days: 365)),
-                        lastDate: DateTime.now().add(Duration(days: 365)),
-                        currentDate: DateTime.now(),
-                        selectedDayTextStyle: Centre.listText.copyWith(color: Colors.black),
-                        selectedDayHighlightColor: Centre.primaryColor,
-                      ),
-                      dialogSize: Size(85.w, 53.h),
-                      value: [context.read<DatesSelectedCubit>().state.last],
-                    );
-                    endDateResult.value = results?.first;
-                  }
-                },
-                child: Icon(Icons.calendar_month, size: 6.w, color: Centre.primaryColor),
-              ),
-              SizedBox(height: 0.5.h),
-              BlocBuilder<DatesSelectedCubit, List<DateTime?>>(
-                builder: (_, dateChosen) {
-                  return Text(
-                    dateChosen.last != null ? DateFormat(isTitle ? 'MMM, y' : 'MMM d').format(dateChosen.last!) : "N/A",
-                    style: Centre.semiTitle2Text,
-                  );
-                },
+                            firstDate: DateTime.now().subtract(Duration(days: 365)),
+                            lastDate: DateTime.now().add(Duration(days: 365)),
+                            currentDate: DateTime.now(),
+                            selectedDayTextStyle: Centre.listText.copyWith(color: Colors.black),
+                            selectedDayHighlightColor: Centre.primaryColor,
+                          ),
+                          dialogSize: Size(85.w, 53.h),
+                          value: [context.read<DatesSelectedCubit>().state.last],
+                        );
+                        endDateResult.value = results?.first;
+                      }
+                    },
+                    child: Icon(Icons.calendar_month, size: 6.w, color: Centre.primaryColor),
+                  ),
+                  SizedBox(height: 0.5.h),
+                  BlocBuilder<DatesSelectedCubit, List<DateTime?>>(
+                    builder: (_, dateChosen) {
+                      return Text(
+                        dateChosen.last != null ? DateFormat(isTitle ? 'MMM, y' : 'MMM d').format(dateChosen.last!) : "N/A",
+                        style: Centre.semiTitle2Text,
+                      );
+                    },
+                  ),
+                ],
               ),
             ],
+          ),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              splashColor: Centre.bgSplashColor,
+              borderRadius: BorderRadius.circular(30),
+              onTap: () {
+                endDateResult.value = null;
+                startDateResult.value = null;
+              },
+
+              child: Ink(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 2.w),
+                  child: Text("Clear Dates", style: Centre.listText),
+                ),
+              ),
+            ),
           ),
         ],
       ),

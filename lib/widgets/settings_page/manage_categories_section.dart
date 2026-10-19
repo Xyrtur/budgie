@@ -67,12 +67,7 @@ class _ManageCategoriesSectionState extends State<ManageCategoriesSection> {
               SizedBox(height: 2.h),
               Text("Income Categories", style: Centre.semiTitle2Text),
               SizedBox(height: 1.h),
-              ReorderableList(
-                categories: incomeCategories,
-                categoriesList: incomeCategoriesList,
-                editingName: editingName,
-                formKey: widget.formKey,
-              ),
+              ReorderableList(categories: incomeCategories, categoriesList: incomeCategoriesList, editingName: editingName, formKey: widget.formKey),
 
               SizedBox(height: 2.h),
               Text("Archived Categories", style: Centre.semiTitle2Text),
@@ -92,13 +87,7 @@ class ReorderableList extends StatelessWidget {
   final List<MapEntry<String, int>> categoriesList;
   final String editingName;
   final GlobalKey<FormState> formKey;
-  const ReorderableList({
-    super.key,
-    required this.categories,
-    required this.categoriesList,
-    required this.editingName,
-    required this.formKey,
-  });
+  const ReorderableList({super.key, required this.categories, required this.categoriesList, required this.editingName, required this.formKey});
 
   @override
   Widget build(BuildContext context) {
@@ -158,10 +147,7 @@ class ReorderableList extends StatelessWidget {
                           ),
                         )
                       else ...[
-                        CategoryTextField(
-                          existingCategories: categories.keys.toList()..remove(category.key),
-                          previousText: category.key,
-                        ),
+                        CategoryTextField(existingCategories: categories.keys.toList()..remove(category.key), previousText: category.key),
                         Spacer(),
                       ],
                       ChooseColorBtn(categoryName: category.key),
@@ -197,8 +183,8 @@ class ReorderableList extends StatelessWidget {
 
         SizedBox(height: 0.6.h),
 
-        BlocProvider<ChooseColorCubit>(
-          create: (_) => ChooseColorCubit([]),
+        BlocProvider<ChooseColorSettingsCubit>(
+          create: (_) => ChooseColorSettingsCubit([]),
           child: AddCategoryTextField(existingCategories: categories.keys.toList()),
         ),
       ],

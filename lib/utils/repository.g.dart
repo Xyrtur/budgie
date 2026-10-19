@@ -1963,6 +1963,15 @@ class $PlanEntriesTable extends PlanEntries
       'REFERENCES plans (id) ON DELETE CASCADE',
     ),
   );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _positionMeta = const VerificationMeta(
     'position',
   );
@@ -1974,6 +1983,15 @@ class $PlanEntriesTable extends PlanEntries
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  @override
+  late final GeneratedColumnWithTypeConverter<RecordType, int> recordType =
+      GeneratedColumn<int>(
+        'record_type',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<RecordType>($PlanEntriesTable.$converterrecordType);
   static const VerificationMeta _startDateMeta = const VerificationMeta(
     'startDate',
   );
@@ -1981,9 +1999,9 @@ class $PlanEntriesTable extends PlanEntries
   late final GeneratedColumn<DateTime> startDate = GeneratedColumn<DateTime>(
     'start_date',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _endDateMeta = const VerificationMeta(
     'endDate',
@@ -1992,24 +2010,26 @@ class $PlanEntriesTable extends PlanEntries
   late final GeneratedColumn<DateTime> endDate = GeneratedColumn<DateTime>(
     'end_date',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _amountMeta = const VerificationMeta('amount');
   @override
   late final GeneratedColumn<int> amount = GeneratedColumn<int>(
     'amount',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.int,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
   );
   @override
   List<GeneratedColumn> get $columns => [
     id,
     planId,
+    name,
     position,
+    recordType,
     startDate,
     endDate,
     amount,
@@ -2037,6 +2057,14 @@ class $PlanEntriesTable extends PlanEntries
     } else if (isInserting) {
       context.missing(_planIdMeta);
     }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
     if (data.containsKey('position')) {
       context.handle(
         _positionMeta,
@@ -2050,24 +2078,18 @@ class $PlanEntriesTable extends PlanEntries
         _startDateMeta,
         startDate.isAcceptableOrUnknown(data['start_date']!, _startDateMeta),
       );
-    } else if (isInserting) {
-      context.missing(_startDateMeta);
     }
     if (data.containsKey('end_date')) {
       context.handle(
         _endDateMeta,
         endDate.isAcceptableOrUnknown(data['end_date']!, _endDateMeta),
       );
-    } else if (isInserting) {
-      context.missing(_endDateMeta);
     }
     if (data.containsKey('amount')) {
       context.handle(
         _amountMeta,
         amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
       );
-    } else if (isInserting) {
-      context.missing(_amountMeta);
     }
     return context;
   }
@@ -2090,22 +2112,32 @@ class $PlanEntriesTable extends PlanEntries
         DriftSqlType.int,
         data['${effectivePrefix}plan_id'],
       )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
       position: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}position'],
       )!,
+      recordType: $PlanEntriesTable.$converterrecordType.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}record_type'],
+        )!,
+      ),
       startDate: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}start_date'],
-      )!,
+      ),
       endDate: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}end_date'],
-      )!,
+      ),
       amount: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}amount'],
-      )!,
+      ),
     );
   }
 
@@ -2113,32 +2145,51 @@ class $PlanEntriesTable extends PlanEntries
   $PlanEntriesTable createAlias(String alias) {
     return $PlanEntriesTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<RecordType, int, int> $converterrecordType =
+      const EnumIndexConverter<RecordType>(RecordType.values);
 }
 
 class PlanEntry extends DataClass implements Insertable<PlanEntry> {
   final int id;
   final int planId;
+  final String name;
   final int position;
-  final DateTime startDate;
-  final DateTime endDate;
-  final int amount;
+  final RecordType recordType;
+  final DateTime? startDate;
+  final DateTime? endDate;
+  final int? amount;
   const PlanEntry({
     required this.id,
     required this.planId,
+    required this.name,
     required this.position,
-    required this.startDate,
-    required this.endDate,
-    required this.amount,
+    required this.recordType,
+    this.startDate,
+    this.endDate,
+    this.amount,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['plan_id'] = Variable<int>(planId);
+    map['name'] = Variable<String>(name);
     map['position'] = Variable<int>(position);
-    map['start_date'] = Variable<DateTime>(startDate);
-    map['end_date'] = Variable<DateTime>(endDate);
-    map['amount'] = Variable<int>(amount);
+    {
+      map['record_type'] = Variable<int>(
+        $PlanEntriesTable.$converterrecordType.toSql(recordType),
+      );
+    }
+    if (!nullToAbsent || startDate != null) {
+      map['start_date'] = Variable<DateTime>(startDate);
+    }
+    if (!nullToAbsent || endDate != null) {
+      map['end_date'] = Variable<DateTime>(endDate);
+    }
+    if (!nullToAbsent || amount != null) {
+      map['amount'] = Variable<int>(amount);
+    }
     return map;
   }
 
@@ -2146,10 +2197,18 @@ class PlanEntry extends DataClass implements Insertable<PlanEntry> {
     return PlanEntriesCompanion(
       id: Value(id),
       planId: Value(planId),
+      name: Value(name),
       position: Value(position),
-      startDate: Value(startDate),
-      endDate: Value(endDate),
-      amount: Value(amount),
+      recordType: Value(recordType),
+      startDate: startDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startDate),
+      endDate: endDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endDate),
+      amount: amount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amount),
     );
   }
 
@@ -2161,10 +2220,14 @@ class PlanEntry extends DataClass implements Insertable<PlanEntry> {
     return PlanEntry(
       id: serializer.fromJson<int>(json['id']),
       planId: serializer.fromJson<int>(json['planId']),
+      name: serializer.fromJson<String>(json['name']),
       position: serializer.fromJson<int>(json['position']),
-      startDate: serializer.fromJson<DateTime>(json['startDate']),
-      endDate: serializer.fromJson<DateTime>(json['endDate']),
-      amount: serializer.fromJson<int>(json['amount']),
+      recordType: $PlanEntriesTable.$converterrecordType.fromJson(
+        serializer.fromJson<int>(json['recordType']),
+      ),
+      startDate: serializer.fromJson<DateTime?>(json['startDate']),
+      endDate: serializer.fromJson<DateTime?>(json['endDate']),
+      amount: serializer.fromJson<int?>(json['amount']),
     );
   }
   @override
@@ -2173,33 +2236,45 @@ class PlanEntry extends DataClass implements Insertable<PlanEntry> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'planId': serializer.toJson<int>(planId),
+      'name': serializer.toJson<String>(name),
       'position': serializer.toJson<int>(position),
-      'startDate': serializer.toJson<DateTime>(startDate),
-      'endDate': serializer.toJson<DateTime>(endDate),
-      'amount': serializer.toJson<int>(amount),
+      'recordType': serializer.toJson<int>(
+        $PlanEntriesTable.$converterrecordType.toJson(recordType),
+      ),
+      'startDate': serializer.toJson<DateTime?>(startDate),
+      'endDate': serializer.toJson<DateTime?>(endDate),
+      'amount': serializer.toJson<int?>(amount),
     };
   }
 
   PlanEntry copyWith({
     int? id,
     int? planId,
+    String? name,
     int? position,
-    DateTime? startDate,
-    DateTime? endDate,
-    int? amount,
+    RecordType? recordType,
+    Value<DateTime?> startDate = const Value.absent(),
+    Value<DateTime?> endDate = const Value.absent(),
+    Value<int?> amount = const Value.absent(),
   }) => PlanEntry(
     id: id ?? this.id,
     planId: planId ?? this.planId,
+    name: name ?? this.name,
     position: position ?? this.position,
-    startDate: startDate ?? this.startDate,
-    endDate: endDate ?? this.endDate,
-    amount: amount ?? this.amount,
+    recordType: recordType ?? this.recordType,
+    startDate: startDate.present ? startDate.value : this.startDate,
+    endDate: endDate.present ? endDate.value : this.endDate,
+    amount: amount.present ? amount.value : this.amount,
   );
   PlanEntry copyWithCompanion(PlanEntriesCompanion data) {
     return PlanEntry(
       id: data.id.present ? data.id.value : this.id,
       planId: data.planId.present ? data.planId.value : this.planId,
+      name: data.name.present ? data.name.value : this.name,
       position: data.position.present ? data.position.value : this.position,
+      recordType: data.recordType.present
+          ? data.recordType.value
+          : this.recordType,
       startDate: data.startDate.present ? data.startDate.value : this.startDate,
       endDate: data.endDate.present ? data.endDate.value : this.endDate,
       amount: data.amount.present ? data.amount.value : this.amount,
@@ -2211,7 +2286,9 @@ class PlanEntry extends DataClass implements Insertable<PlanEntry> {
     return (StringBuffer('PlanEntry(')
           ..write('id: $id, ')
           ..write('planId: $planId, ')
+          ..write('name: $name, ')
           ..write('position: $position, ')
+          ..write('recordType: $recordType, ')
           ..write('startDate: $startDate, ')
           ..write('endDate: $endDate, ')
           ..write('amount: $amount')
@@ -2220,15 +2297,25 @@ class PlanEntry extends DataClass implements Insertable<PlanEntry> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, planId, position, startDate, endDate, amount);
+  int get hashCode => Object.hash(
+    id,
+    planId,
+    name,
+    position,
+    recordType,
+    startDate,
+    endDate,
+    amount,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is PlanEntry &&
           other.id == this.id &&
           other.planId == this.planId &&
+          other.name == this.name &&
           other.position == this.position &&
+          other.recordType == this.recordType &&
           other.startDate == this.startDate &&
           other.endDate == this.endDate &&
           other.amount == this.amount);
@@ -2237,14 +2324,18 @@ class PlanEntry extends DataClass implements Insertable<PlanEntry> {
 class PlanEntriesCompanion extends UpdateCompanion<PlanEntry> {
   final Value<int> id;
   final Value<int> planId;
+  final Value<String> name;
   final Value<int> position;
-  final Value<DateTime> startDate;
-  final Value<DateTime> endDate;
-  final Value<int> amount;
+  final Value<RecordType> recordType;
+  final Value<DateTime?> startDate;
+  final Value<DateTime?> endDate;
+  final Value<int?> amount;
   const PlanEntriesCompanion({
     this.id = const Value.absent(),
     this.planId = const Value.absent(),
+    this.name = const Value.absent(),
     this.position = const Value.absent(),
+    this.recordType = const Value.absent(),
     this.startDate = const Value.absent(),
     this.endDate = const Value.absent(),
     this.amount = const Value.absent(),
@@ -2252,19 +2343,22 @@ class PlanEntriesCompanion extends UpdateCompanion<PlanEntry> {
   PlanEntriesCompanion.insert({
     this.id = const Value.absent(),
     required int planId,
+    required String name,
     required int position,
-    required DateTime startDate,
-    required DateTime endDate,
-    required int amount,
+    required RecordType recordType,
+    this.startDate = const Value.absent(),
+    this.endDate = const Value.absent(),
+    this.amount = const Value.absent(),
   }) : planId = Value(planId),
+       name = Value(name),
        position = Value(position),
-       startDate = Value(startDate),
-       endDate = Value(endDate),
-       amount = Value(amount);
+       recordType = Value(recordType);
   static Insertable<PlanEntry> custom({
     Expression<int>? id,
     Expression<int>? planId,
+    Expression<String>? name,
     Expression<int>? position,
+    Expression<int>? recordType,
     Expression<DateTime>? startDate,
     Expression<DateTime>? endDate,
     Expression<int>? amount,
@@ -2272,7 +2366,9 @@ class PlanEntriesCompanion extends UpdateCompanion<PlanEntry> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (planId != null) 'plan_id': planId,
+      if (name != null) 'name': name,
       if (position != null) 'position': position,
+      if (recordType != null) 'record_type': recordType,
       if (startDate != null) 'start_date': startDate,
       if (endDate != null) 'end_date': endDate,
       if (amount != null) 'amount': amount,
@@ -2282,15 +2378,19 @@ class PlanEntriesCompanion extends UpdateCompanion<PlanEntry> {
   PlanEntriesCompanion copyWith({
     Value<int>? id,
     Value<int>? planId,
+    Value<String>? name,
     Value<int>? position,
-    Value<DateTime>? startDate,
-    Value<DateTime>? endDate,
-    Value<int>? amount,
+    Value<RecordType>? recordType,
+    Value<DateTime?>? startDate,
+    Value<DateTime?>? endDate,
+    Value<int?>? amount,
   }) {
     return PlanEntriesCompanion(
       id: id ?? this.id,
       planId: planId ?? this.planId,
+      name: name ?? this.name,
       position: position ?? this.position,
+      recordType: recordType ?? this.recordType,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
       amount: amount ?? this.amount,
@@ -2306,8 +2406,16 @@ class PlanEntriesCompanion extends UpdateCompanion<PlanEntry> {
     if (planId.present) {
       map['plan_id'] = Variable<int>(planId.value);
     }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
     if (position.present) {
       map['position'] = Variable<int>(position.value);
+    }
+    if (recordType.present) {
+      map['record_type'] = Variable<int>(
+        $PlanEntriesTable.$converterrecordType.toSql(recordType.value),
+      );
     }
     if (startDate.present) {
       map['start_date'] = Variable<DateTime>(startDate.value);
@@ -2326,7 +2434,9 @@ class PlanEntriesCompanion extends UpdateCompanion<PlanEntry> {
     return (StringBuffer('PlanEntriesCompanion(')
           ..write('id: $id, ')
           ..write('planId: $planId, ')
+          ..write('name: $name, ')
           ..write('position: $position, ')
+          ..write('recordType: $recordType, ')
           ..write('startDate: $startDate, ')
           ..write('endDate: $endDate, ')
           ..write('amount: $amount')
@@ -5360,19 +5470,23 @@ typedef $$PlanEntriesTableCreateCompanionBuilder =
     PlanEntriesCompanion Function({
       Value<int> id,
       required int planId,
+      required String name,
       required int position,
-      required DateTime startDate,
-      required DateTime endDate,
-      required int amount,
+      required RecordType recordType,
+      Value<DateTime?> startDate,
+      Value<DateTime?> endDate,
+      Value<int?> amount,
     });
 typedef $$PlanEntriesTableUpdateCompanionBuilder =
     PlanEntriesCompanion Function({
       Value<int> id,
       Value<int> planId,
+      Value<String> name,
       Value<int> position,
-      Value<DateTime> startDate,
-      Value<DateTime> endDate,
-      Value<int> amount,
+      Value<RecordType> recordType,
+      Value<DateTime?> startDate,
+      Value<DateTime?> endDate,
+      Value<int?> amount,
     });
 
 final class $$PlanEntriesTableReferences
@@ -5432,10 +5546,21 @@ class $$PlanEntriesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get position => $composableBuilder(
     column: $table.position,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<RecordType, RecordType, int> get recordType =>
+      $composableBuilder(
+        column: $table.recordType,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<DateTime> get startDate => $composableBuilder(
     column: $table.startDate,
@@ -5515,8 +5640,18 @@ class $$PlanEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get position => $composableBuilder(
     column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get recordType => $composableBuilder(
+    column: $table.recordType,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -5571,8 +5706,17 @@ class $$PlanEntriesTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<RecordType, int> get recordType =>
+      $composableBuilder(
+        column: $table.recordType,
+        builder: (column) => column,
+      );
 
   GeneratedColumn<DateTime> get startDate =>
       $composableBuilder(column: $table.startDate, builder: (column) => column);
@@ -5662,14 +5806,18 @@ class $$PlanEntriesTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<int> planId = const Value.absent(),
+                Value<String> name = const Value.absent(),
                 Value<int> position = const Value.absent(),
-                Value<DateTime> startDate = const Value.absent(),
-                Value<DateTime> endDate = const Value.absent(),
-                Value<int> amount = const Value.absent(),
+                Value<RecordType> recordType = const Value.absent(),
+                Value<DateTime?> startDate = const Value.absent(),
+                Value<DateTime?> endDate = const Value.absent(),
+                Value<int?> amount = const Value.absent(),
               }) => PlanEntriesCompanion(
                 id: id,
                 planId: planId,
+                name: name,
                 position: position,
+                recordType: recordType,
                 startDate: startDate,
                 endDate: endDate,
                 amount: amount,
@@ -5678,14 +5826,18 @@ class $$PlanEntriesTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 required int planId,
+                required String name,
                 required int position,
-                required DateTime startDate,
-                required DateTime endDate,
-                required int amount,
+                required RecordType recordType,
+                Value<DateTime?> startDate = const Value.absent(),
+                Value<DateTime?> endDate = const Value.absent(),
+                Value<int?> amount = const Value.absent(),
               }) => PlanEntriesCompanion.insert(
                 id: id,
                 planId: planId,
+                name: name,
                 position: position,
+                recordType: recordType,
                 startDate: startDate,
                 endDate: endDate,
                 amount: amount,

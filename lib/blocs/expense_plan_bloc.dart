@@ -24,8 +24,11 @@ class PlanTapped extends ExpensePlanEvent {
 }
 
 class PlanEdit extends ExpensePlanEvent {
-  final ExpensePlan plan;
-  const PlanEdit({required this.plan});
+  final int planId;
+  final String name;
+  final DateTime startDate;
+  final DateTime endDate;
+  const PlanEdit({required this.planId, required this.name, required this.startDate, required this.endDate});
 }
 
 class PlanDelete extends ExpensePlanEvent {
@@ -45,8 +48,10 @@ class PlanEntryDelete extends ExpensePlanEvent {
 }
 
 class EntriesReorder extends ExpensePlanEvent {
-  final List<PlanEntry> newList;
+  final List<ExpensePlanEntry> newList;
+
   final int planId;
+
   const EntriesReorder({required this.newList, required this.planId});
 }
 
@@ -65,22 +70,6 @@ class AllPlansLoaded extends ExpensePlanState {
 
   @override
   List<Object> get props => [plansList];
-}
-
-class ExpensePlanAdded extends ExpensePlanState {
-  final ExpensePlan plan;
-  const ExpensePlanAdded(this.plan);
-
-  @override
-  List<Object> get props => [plan];
-}
-
-class ExpensePlanUpdated extends ExpensePlanState {
-  final ExpensePlan plan;
-  const ExpensePlanUpdated(this.plan);
-
-  @override
-  List<Object> get props => [plan];
 }
 
 class ExpensePlanOpened extends ExpensePlanState {
@@ -108,20 +97,8 @@ class ExpensePlanBloc extends Bloc<ExpensePlanEvent, ExpensePlanState> {
     });
 
     on<PlanAdd>((event, emit) async {
-      int planId = await db.addEditPlan(
-        PlansCompanion(name: Value("Plan A"), startDate: Value(DateTime.now()), endDate: Value(DateTime.now())),
-      );
-      emit(
-        ExpensePlanAdded(
-          ExpensePlan(
-            planId: planId,
-            name: "Plan A",
-            startDate: DateTime.now(),
-            endDate: DateTime.now(),
-            planEntries: [],
-          ),
-        ),
-      );
+      int planId = await db.addEditPlan(PlansCompanion(name: Value("Plan A"), startDate: Value(DateTime.now()), endDate: Value(DateTime.now())));
+      emit(ExpensePlanOpened(ExpensePlan(planId: planId, name: "Plan A", startDate: DateTime.now(), endDate: DateTime.now(), planEntries: [])));
     });
 
     on<PlanTapped>((event, emit) async {
@@ -131,37 +108,34 @@ class ExpensePlanBloc extends Bloc<ExpensePlanEvent, ExpensePlanState> {
 
     on<PlanEdit>((event, emit) async {
       await db.addEditPlan(
-        PlansCompanion(
-          id: Value(event.plan.planId),
-          name: Value(event.plan.name),
-          startDate: Value(event.plan.startDate),
-          endDate: Value(event.plan.endDate),
-        ),
+        PlansCompanion(id: Value(event.planId), name: Value(event.name), startDate: Value(event.startDate), endDate: Value(event.endDate)),
       );
-      emit(ExpensePlanUpdated(event.plan));
+      final plan = await db.fetchExpensePlan(event.planId);
+      emit(ExpensePlanOpened(plan));
     });
 
     on<PlanDelete>((event, emit) async {
       await db.deletePlan(event.id);
-      emit(ExpensePlanDeleted());
+      final plansList = await db.fetchAllPlans();
+      emit(AllPlansLoaded(plansList, false));
     });
 
     on<PlanEntryAddEdit>((event, emit) async {
       await db.addEditPlanEntry(event.entry);
       final plan = await db.fetchExpensePlan(event.entry.planId.value);
-      emit(ExpensePlanUpdated(plan));
+      emit(ExpensePlanOpened(plan));
     });
 
     on<PlanEntryDelete>((event, emit) async {
       await db.deletePlanEntry(event.entryId);
       final plan = await db.fetchExpensePlan(event.planId);
-      emit(ExpensePlanUpdated(plan));
+      emit(ExpensePlanOpened(plan));
     });
 
     on<EntriesReorder>((event, emit) async {
-      await db.reorderPlanEntries(event.newList);
+      await db.reorderPlanEntries(event.newList.asMap().entries.map((e) => e.value.entry.copyWith(position: e.key)).toList());
       final plan = await db.fetchExpensePlan(event.planId);
-      emit(ExpensePlanUpdated(plan));
+      emit(ExpensePlanOpened(plan));
     });
 
     add(AllExpensePlansInitiate());
