@@ -1,5 +1,6 @@
 import 'package:aligned_dialog/aligned_dialog.dart';
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/expense_plan_bloc.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/repository.dart';
 import 'package:budgie/widgets/dialogs/choose_color_dialog.dart';
@@ -13,7 +14,14 @@ class ChooseColorBtn extends StatelessWidget {
   final int? planId;
   final int? entryId;
   final bool inExpensePlansPage;
-  const ChooseColorBtn({super.key, required this.categoryName, this.inExpensePlansPage = false, this.editingEntryColors, this.planId, this.entryId});
+  const ChooseColorBtn({
+    super.key,
+    required this.categoryName,
+    this.inExpensePlansPage = false,
+    this.editingEntryColors,
+    this.planId,
+    this.entryId,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +78,6 @@ class ChooseColorBtn extends StatelessWidget {
                           planId!,
                         )).map((value) => Color(value)).toList();
                       }
-
                       if (!context.mounted) return;
 
                       showAlignedDialog(
@@ -89,13 +96,13 @@ class ChooseColorBtn extends StatelessWidget {
                       ).then((_) {
                         if (!context.mounted) return;
 
-                        // TODO: remove all colors to do with entryId in planentrycolors table
-
-                        // add row for each color added
-
-                        // recalculate totals
-
-                        if (context.read<ChooseColorCubit>().state.isNotEmpty) {}
+                        context.read<ExpensePlanBloc>().add(
+                          EntryColorsChanged(
+                            entryId: entryId!,
+                            planId: planId!,
+                            newColors: context.read<ChooseColorCubit>().state,
+                          ),
+                        );
                       });
                     },
                     child: colorList.isEmpty

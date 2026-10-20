@@ -70,7 +70,10 @@ class EditPlanEntryDialog extends StatelessWidget {
                               Expanded(
                                 child: Container(
                                   padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 4.w),
-                                  decoration: BoxDecoration(color: const Color(0xFF232536), borderRadius: BorderRadius.circular(7)),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF232536),
+                                    borderRadius: BorderRadius.circular(7),
+                                  ),
                                   child: DialogInfoTextField(isName: true, controller: nameController),
                                 ),
                               ),
@@ -78,7 +81,9 @@ class EditPlanEntryDialog extends StatelessWidget {
                                 SizedBox(width: 3.w),
                                 CustomIconButton(
                                   onTap: () {
-                                    context.read<ExpensePlanBloc>().add(PlanEntryDelete(entryId: record!.entry.id, planId: record!.entry.planId));
+                                    context.read<ExpensePlanBloc>().add(
+                                      PlanEntryDelete(entryId: record!.entry.id, planId: record!.entry.planId),
+                                    );
                                     Navigator.pop(context);
                                   },
                                   child: Icon(Icons.delete, size: 6.w, color: Centre.primaryColor),
@@ -88,7 +93,9 @@ class EditPlanEntryDialog extends StatelessWidget {
                           ),
                         ),
                         SizedBox(height: record?.entry.recordType == RecordType.sectionTitle ? 1.h : 3.h),
-                        if (title != null) ...[DatePickerRow(startDateResult: startDateResult, endDateResult: endDateResult, isTitle: true)],
+                        if (title != null) ...[
+                          DatePickerRow(startDateResult: startDateResult, endDateResult: endDateResult, isTitle: true),
+                        ],
                         if (record != null) ...[
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: 5.w),
@@ -98,7 +105,10 @@ class EditPlanEntryDialog extends StatelessWidget {
                                 SizedBox(width: 3.w),
                                 Container(
                                   padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 3.w),
-                                  decoration: BoxDecoration(color: const Color(0xFF232536), borderRadius: BorderRadius.circular(7)),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF232536),
+                                    borderRadius: BorderRadius.circular(7),
+                                  ),
                                   child: ChooseColorBtn(
                                     categoryName: null,
                                     inExpensePlansPage: true,
@@ -112,7 +122,11 @@ class EditPlanEntryDialog extends StatelessWidget {
                           ),
                           SizedBox(height: 1.h),
 
-                          DatePickerRow(startDateResult: startDateResult, endDateResult: endDateResult, isTitle: title != null),
+                          DatePickerRow(
+                            startDateResult: startDateResult,
+                            endDateResult: endDateResult,
+                            isTitle: title != null,
+                          ),
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
                             child: Row(
@@ -122,7 +136,10 @@ class EditPlanEntryDialog extends StatelessWidget {
 
                                 Container(
                                   padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 3.w),
-                                  decoration: BoxDecoration(color: const Color(0xFF232536), borderRadius: BorderRadius.circular(7)),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF232536),
+                                    borderRadius: BorderRadius.circular(7),
+                                  ),
                                   width: 27.w,
                                   child: DialogInfoTextField(isName: false, controller: amountController),
                                 ),
@@ -139,7 +156,9 @@ class EditPlanEntryDialog extends StatelessWidget {
                               if (record?.entry.recordType == RecordType.sectionTitle) ...[
                                 CustomIconButton(
                                   onTap: () {
-                                    context.read<ExpensePlanBloc>().add(PlanEntryDelete(entryId: record!.entry.id, planId: record!.entry.planId));
+                                    context.read<ExpensePlanBloc>().add(
+                                      PlanEntryDelete(entryId: record!.entry.id, planId: record!.entry.planId),
+                                    );
                                     Navigator.pop(context);
                                   },
                                   child: Icon(Icons.delete, size: 6.w, color: Centre.primaryColor),
@@ -173,21 +192,23 @@ class EditPlanEntryDialog extends StatelessWidget {
                                           planId: planId!,
                                           name: nameController.text,
                                           startDate: context.read<DatesSelectedCubit>().dates.first!,
-                                          endDate: context.read<DatesSelectedCubit>().dates.last ?? context.read<DatesSelectedCubit>().dates.first!,
+                                          endDate:
+                                              context.read<DatesSelectedCubit>().dates.last ??
+                                              context.read<DatesSelectedCubit>().dates.first!,
                                         ),
                                       );
                                     } else {
                                       context.read<ExpensePlanBloc>().add(
-                                        PlanEntryAddEdit(
-                                          entry: PlanEntriesCompanion(
-                                            id: Value(record!.entry.id),
-                                            name: Value(nameController.text),
-                                            amount: Value((double.parse(amountController.text) * 100).round()),
-                                            startDate: Value(context.read<DatesSelectedCubit>().dates.first),
-                                            endDate: Value(context.read<DatesSelectedCubit>().dates.last),
-                                            position: Value(record!.entry.position),
-                                            recordType: Value(record!.entry.recordType),
-                                            planId: Value(record!.entry.planId),
+                                        PlanEntryEdit(
+                                          entry: PlanEntry(
+                                            id: record!.entry.id,
+                                            name: nameController.text,
+                                            amount: (double.parse(amountController.text) * 100).round(),
+                                            startDate: context.read<DatesSelectedCubit>().dates.first,
+                                            endDate: context.read<DatesSelectedCubit>().dates.last,
+                                            position: record!.entry.position,
+                                            recordType: record!.entry.recordType,
+                                            planId: record!.entry.planId,
                                           ),
                                         ),
                                       );
@@ -223,7 +244,9 @@ class DatePickerRow extends StatelessWidget {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 5.w),
       padding: EdgeInsets.symmetric(vertical: 1.5.h),
-      decoration: isTitle ? null : BoxDecoration(color: const Color(0xFF232536), borderRadius: BorderRadius.circular(7)),
+      decoration: isTitle
+          ? null
+          : BoxDecoration(color: const Color(0xFF232536), borderRadius: BorderRadius.circular(7)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -271,13 +294,20 @@ class DatePickerRow extends StatelessWidget {
                             dayTextStyle: Centre.listText,
                             calendarType: CalendarDatePicker2Type.single,
                             centerAlignModePicker: true,
-                            modePickerBuilder: ({required DateTime monthDate, required CalendarDatePicker2Mode viewMode, bool? isMonthPicker}) {
-                              if (isMonthPicker ?? false) {
-                                return Center(child: Text(DateFormat('   MMMM').format(monthDate), style: Centre.semiTitleText));
-                              }
+                            modePickerBuilder:
+                                ({
+                                  required DateTime monthDate,
+                                  required CalendarDatePicker2Mode viewMode,
+                                  bool? isMonthPicker,
+                                }) {
+                                  if (isMonthPicker ?? false) {
+                                    return Center(
+                                      child: Text(DateFormat('   MMMM').format(monthDate), style: Centre.semiTitleText),
+                                    );
+                                  }
 
-                              return const SizedBox.shrink();
-                            },
+                                  return const SizedBox.shrink();
+                                },
                             firstDate: DateTime.now().subtract(Duration(days: 365)),
                             lastDate: DateTime.now().add(Duration(days: 365)),
                             currentDate: DateTime.now(),
@@ -296,7 +326,9 @@ class DatePickerRow extends StatelessWidget {
                   BlocBuilder<DatesSelectedCubit, List<DateTime?>>(
                     builder: (_, dateChosen) {
                       return Text(
-                        dateChosen.first != null ? DateFormat(isTitle ? 'MMM, y' : 'MMM d').format(dateChosen.first!) : "N/A",
+                        dateChosen.first != null
+                            ? DateFormat(isTitle ? 'MMM, y' : 'MMM d').format(dateChosen.first!)
+                            : "N/A",
                         style: Centre.semiTitle2Text,
                       );
                     },
@@ -347,13 +379,20 @@ class DatePickerRow extends StatelessWidget {
                             dayTextStyle: Centre.listText,
                             calendarType: CalendarDatePicker2Type.single,
                             centerAlignModePicker: true,
-                            modePickerBuilder: ({required DateTime monthDate, required CalendarDatePicker2Mode viewMode, bool? isMonthPicker}) {
-                              if (isMonthPicker ?? false) {
-                                return Center(child: Text(DateFormat('   MMMM').format(monthDate), style: Centre.semiTitleText));
-                              }
+                            modePickerBuilder:
+                                ({
+                                  required DateTime monthDate,
+                                  required CalendarDatePicker2Mode viewMode,
+                                  bool? isMonthPicker,
+                                }) {
+                                  if (isMonthPicker ?? false) {
+                                    return Center(
+                                      child: Text(DateFormat('   MMMM').format(monthDate), style: Centre.semiTitleText),
+                                    );
+                                  }
 
-                              return const SizedBox.shrink();
-                            },
+                                  return const SizedBox.shrink();
+                                },
                             firstDate: DateTime.now().subtract(Duration(days: 365)),
                             lastDate: DateTime.now().add(Duration(days: 365)),
                             currentDate: DateTime.now(),
@@ -372,7 +411,9 @@ class DatePickerRow extends StatelessWidget {
                   BlocBuilder<DatesSelectedCubit, List<DateTime?>>(
                     builder: (_, dateChosen) {
                       return Text(
-                        dateChosen.last != null ? DateFormat(isTitle ? 'MMM, y' : 'MMM d').format(dateChosen.last!) : "N/A",
+                        dateChosen.last != null
+                            ? DateFormat(isTitle ? 'MMM, y' : 'MMM d').format(dateChosen.last!)
+                            : "N/A",
                         style: Centre.semiTitle2Text,
                       );
                     },

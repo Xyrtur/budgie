@@ -76,20 +76,27 @@ class BudgieDatabase extends _$BudgieDatabase {
     }
 
     // Load all budget periods that overlap the requested year.
-    final budgetPeriods = await (select(
-      this.budgetPeriods,
-    )..where((period) => period.startDate.isSmallerThanValue(nextYearStart) & period.endDate.isBiggerThanValue(yearStart))).get();
+    final budgetPeriods =
+        await (select(this.budgetPeriods)..where(
+              (period) =>
+                  period.startDate.isSmallerThanValue(nextYearStart) & period.endDate.isBiggerThanValue(yearStart),
+            ))
+            .get();
 
     // Load all category limits that coincide with loaded budget periods
     final limitRows = await (select(
       categoryBudgetLimits,
     )..where((row) => row.planningPeriodId.isIn(budgetPeriods.map((period) => period.id).toList()))).get();
-    final categoryLimits = <(int, int), int>{for (final limit in limitRows) (limit.planningPeriodId, limit.categoryId): limit.amount};
+    final categoryLimits = <(int, int), int>{
+      for (final limit in limitRows) (limit.planningPeriodId, limit.categoryId): limit.amount,
+    };
 
     List<FixedCost> fixedCostRows = [];
 
     if (includeFixedCosts) {
-      fixedCostRows = await (select(fixedCosts)..where((row) => row.planningPeriodId.isIn(budgetPeriods.map((period) => period.id).toList()))).get();
+      fixedCostRows = await (select(
+        fixedCosts,
+      )..where((row) => row.planningPeriodId.isIn(budgetPeriods.map((period) => period.id).toList()))).get();
     }
 
     final result = <MonthTransactions>[];
@@ -124,7 +131,14 @@ class BudgieDatabase extends _$BudgieDatabase {
           totalMoneyWidth += total > categoryLimit ? total : categoryLimit;
         }
 
-        categoryGroups.add(CategoryTransactions(category: category, transactions: categoryTransactions, total: total, limit: categoryLimit));
+        categoryGroups.add(
+          CategoryTransactions(
+            category: category,
+            transactions: categoryTransactions,
+            total: total,
+            limit: categoryLimit,
+          ),
+        );
         totalLimit += categoryLimit;
       }
 
@@ -157,7 +171,9 @@ class BudgieDatabase extends _$BudgieDatabase {
       if (monthYear.isWithinPeriod(period: periodList[i])) {
         if (shortestPeriodIndex == null) {
           shortestPeriodIndex = i;
-        } else if (periodList[shortestPeriodIndex].endDate.difference(periodList[shortestPeriodIndex].startDate).inDays >
+        } else if (periodList[shortestPeriodIndex].endDate
+                .difference(periodList[shortestPeriodIndex].startDate)
+                .inDays >
             periodList[i].endDate.difference(periodList[i].startDate).inDays) {
           shortestPeriodIndex = i;
         }
@@ -192,7 +208,11 @@ class BudgieDatabase extends _$BudgieDatabase {
 
       final categoryTotals = result[year]!.categoryTotals.putIfAbsent(
         categoryId,
-        () => CategoryTotals(name: row.read(categories.name)!, color: row.read(categories.color)!, monthTotals: List.filled(12, 0)),
+        () => CategoryTotals(
+          name: row.read(categories.name)!,
+          color: row.read(categories.color)!,
+          monthTotals: List.filled(12, 0),
+        ),
       );
 
       categoryTotals.monthTotals[month - 1] = categoryTotal;
@@ -231,7 +251,9 @@ class BudgieDatabase extends _$BudgieDatabase {
   Future<ExpensePlan> fetchExpensePlan(int id) async {
     final selectedPlan = await (select(plans)..where((row) => row.id.equals(id))).getSingle();
     final rows =
-        await (select(planEntries).join([leftOuterJoin(planEntryColors, planEntryColors.entryId.equalsExp(planEntries.id))])
+        await (select(
+                planEntries,
+              ).join([leftOuterJoin(planEntryColors, planEntryColors.entryId.equalsExp(planEntries.id))])
               ..where(planEntries.planId.equals(id))
               ..orderBy([OrderingTerm(expression: planEntries.position)]))
             .get();
@@ -267,8 +289,23 @@ class BudgieDatabase extends _$BudgieDatabase {
   }
 
   // Add PlanEntry
-  Future<int> addEditPlanEntry(PlanEntriesCompanion planEntry) {
-    return into(planEntries).insertOnConflictUpdate(planEntry);
+  Future<int> addPlanEntry(PlanEntriesCompanion planEntry, bool toEndOfList) {
+    if (toEndOfList) {
+      return into(planEntries).insert(planEntry);
+    } else {
+      return transaction(() async {
+        await (update(planEntries)..where(
+              (e) =>
+                  e.planId.equals(planEntry.planId.value) & e.position.isBiggerOrEqualValue(planEntry.position.value),
+            ))
+            .write(PlanEntriesCompanion.custom(position: planEntries.position + const Constant(1)));
+        return into(planEntries).insert(planEntry);
+      });
+    }
+  }
+
+  Future<bool> editPlanEntry(PlanEntry planEntry) {
+    return update(planEntries).replace(planEntry);
   }
 
   // Reorder plan entries
@@ -291,6 +328,52 @@ class BudgieDatabase extends _$BudgieDatabase {
       ..groupBy([planEntryColors.color]);
 
     return query.map((row) => row.read(planEntryColors.color)!).get();
+  }
+
+  Future<void> editEntryColorsRecalculateTotals(int planId, int entryId, List<int> newEntryColors) {
+    // transaction() ensures this method cannot partially fail. if colors get edited successfully and totals get recalculated then success.
+    // if one part fails, everything fails
+    return transaction(() async {
+      // Remove all old colors for entry
+      await (delete(planEntryColors)..where((c) => c.entryId.equals(entryId))).go();
+
+      // Insert new colors for entry
+      for (final color in newEntryColors) {
+        await into(planEntryColors).insert(PlanEntryColorsCompanion.insert(entryId: entryId, color: color));
+      }
+
+      await customStatement(
+        '''      
+        UPDATE plan_entries AS total      
+        SET amount = COALESCE((        
+          SELECT SUM(entry.amount)        
+          FROM plan_entries AS entry        
+          WHERE entry.plan_id = total.plan_id          
+            AND entry.record_type = ?          
+            AND entry.position < total.position
+            AND EXISTS ( 
+              SELECT 1  
+              FROM plan_entry_colors AS total_color  
+              WHERE total_color.entry_id = total.id
+            )
+            AND NOT EXISTS (            
+              SELECT 1            
+              FROM plan_entry_colors AS total_color            
+              WHERE total_color.entry_id = total.id              
+                AND NOT EXISTS (                
+                  SELECT 1               
+                  FROM plan_entry_colors AS entry_color                
+                  WHERE entry_color.entry_id = entry.id                  
+                    AND entry_color.color = total_color.color              
+                )         
+            )      
+        ), 0)      
+        WHERE total.plan_id = ?       
+        AND total.record_type = ?    
+        ''',
+        [RecordType.entry.index, planId, RecordType.sectionTotal.index],
+      );
+    });
   }
 
   // Fetch all budget periods
@@ -378,17 +461,23 @@ class BudgieDatabase extends _$BudgieDatabase {
 
   // Toggle show savings
   Future<void> toggleShowSavings(bool toggle) {
-    return (update(appSettings)..where((t) => t.id.equals(1))).write(AppSettingsCompanion(showSavingsToggled: Value(toggle)));
+    return (update(
+      appSettings,
+    )..where((t) => t.id.equals(1))).write(AppSettingsCompanion(showSavingsToggled: Value(toggle)));
   }
 
   // Toggle warm mode
   Future<void> toggleWarmMode(bool toggle) {
-    return (update(appSettings)..where((t) => t.id.equals(1))).write(AppSettingsCompanion(warmModeToggled: Value(toggle)));
+    return (update(
+      appSettings,
+    )..where((t) => t.id.equals(1))).write(AppSettingsCompanion(warmModeToggled: Value(toggle)));
   }
 
   // Toggle include fixed costs
   Future<void> includeFixedCosts(bool toggle) {
-    return (update(appSettings)..where((t) => t.id.equals(1))).write(AppSettingsCompanion(includeFixedCosts: Value(toggle)));
+    return (update(
+      appSettings,
+    )..where((t) => t.id.equals(1))).write(AppSettingsCompanion(includeFixedCosts: Value(toggle)));
   }
 
   // Import data

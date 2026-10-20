@@ -1,9 +1,9 @@
-import 'package:budgie/blocs/cubits.dart';
 import 'package:budgie/blocs/expense_plan_bloc.dart';
 import 'package:budgie/models/expense_plan_models.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/custom_delayed_drag_listener.dart';
 import 'package:budgie/utils/repository.dart';
+import 'package:drift/drift.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
@@ -20,7 +20,9 @@ class DraggableRecord extends StatelessWidget {
   Widget build(BuildContext context) {
     return DragTarget<PlanEntriesCompanion>(
       onAcceptWithDetails: (details) {
-        context.read<ExpensePlanBloc>().add(PlanEntryAddEdit(entry: details.data));
+        context.read<ExpensePlanBloc>().add(
+          PlanEntryAdd(entry: details.data.copyWith(position: Value(record.entry.position + 1)), toEndOfList: false),
+        );
       },
       builder: (context, candidateData, rejectedData) {
         return GestureDetector(
@@ -45,8 +47,14 @@ class DraggableRecord extends StatelessWidget {
                           children: [
                             for (int colorInt in record.colors.sublist(record.colors.length > 1 ? 1 : 0))
                               Container(
-                                margin: EdgeInsets.only(top: record.entry.startDate == null ? 0.8.h : 1.3.h, right: 2.w),
-                                decoration: BoxDecoration(color: Color(colorInt), borderRadius: BorderRadius.circular(4)),
+                                margin: EdgeInsets.only(
+                                  top: record.entry.startDate == null ? 0.8.h : 1.3.h,
+                                  right: 2.w,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Color(colorInt),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
                                 height: 0.4.h,
                                 width: 8.w,
                               ),

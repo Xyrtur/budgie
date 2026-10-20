@@ -11,6 +11,7 @@ import 'package:budgie/widgets/settings_page/choose_color_button.dart';
 import 'package:budgie/widgets/expense_planning_page/draggable_expense_record.dart';
 import 'package:budgie/widgets/expense_planning_page/expense_record_bucket.dart';
 import 'package:dotted_line/dotted_line.dart';
+import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -38,7 +39,12 @@ class ExpensePlanningPage extends StatelessWidget {
               children: [
                 DragTarget<PlanEntriesCompanion>(
                   onAcceptWithDetails: (details) {
-                    context.read<ExpensePlanBloc>().add(PlanEntryAddEdit(entry: details.data));
+                    context.read<ExpensePlanBloc>().add(
+                      PlanEntryAdd(
+                        entry: details.data.copyWith(position: Value(state.plan.planEntries.length)),
+                        toEndOfList: true,
+                      ),
+                    );
                   },
                   builder: (_, candidateData, rejectedData) {
                     return Padding(
@@ -80,11 +86,15 @@ class ExpensePlanningPage extends StatelessWidget {
                                         return MultiBlocProvider(
                                           providers: [
                                             BlocProvider<DatesSelectedCubit>(
-                                              create: (context) => DatesSelectedCubit(dates: [state.plan.startDate, state.plan.endDate]),
+                                              create: (context) =>
+                                                  DatesSelectedCubit(dates: [state.plan.startDate, state.plan.endDate]),
                                             ),
                                             BlocProvider.value(value: context.read<WarmModeToggleCubit>()),
                                           ],
-                                          child: EditPlanEntryDialog.titleInfo(title: state.plan.name, planId: state.plan.planId),
+                                          child: EditPlanEntryDialog.titleInfo(
+                                            title: state.plan.name,
+                                            planId: state.plan.planId,
+                                          ),
                                         );
                                       },
                                     );
@@ -133,7 +143,9 @@ class ExpensePlanningPage extends StatelessWidget {
                                     final newList = [...state.plan.planEntries];
                                     final movedItem = state.plan.planEntries.removeAt(oldIndex);
                                     newList.insert(newIndex, movedItem);
-                                    context.read<ExpensePlanBloc>().add(EntriesReorder(newList: newList, planId: state.plan.planId));
+                                    context.read<ExpensePlanBloc>().add(
+                                      EntriesReorder(newList: newList, planId: state.plan.planId),
+                                    );
                                   },
                                   itemBuilder: (BuildContext _, int index) {
                                     return state.plan.planEntries[index].entry.recordType == RecordType.sectionTotal
@@ -147,7 +159,9 @@ class ExpensePlanningPage extends StatelessWidget {
                                                 builder: (_) {
                                                   return BlocProvider.value(
                                                     value: context.read<WarmModeToggleCubit>(),
-                                                    child: EditPlanEntryDialog.entry(record: state.plan.planEntries[index]),
+                                                    child: EditPlanEntryDialog.entry(
+                                                      record: state.plan.planEntries[index],
+                                                    ),
                                                   );
                                                 },
                                               );
@@ -155,7 +169,8 @@ class ExpensePlanningPage extends StatelessWidget {
                                             contents: [
                                               SizedBox(width: 3.w),
                                               BlocProvider<ChooseColorCubit>(
-                                                create: (context) => ChooseColorCubit(state.plan.planEntries[index].colors),
+                                                create: (context) =>
+                                                    ChooseColorCubit(state.plan.planEntries[index].colors),
                                                 child: ChooseColorBtn(
                                                   categoryName: null,
                                                   inExpensePlansPage: true,
@@ -192,7 +207,8 @@ class ExpensePlanningPage extends StatelessWidget {
                                                   return MultiBlocProvider(
                                                     providers: [
                                                       BlocProvider<ChooseColorCubit>(
-                                                        create: (context) => ChooseColorCubit(state.plan.planEntries[index].colors),
+                                                        create: (context) =>
+                                                            ChooseColorCubit(state.plan.planEntries[index].colors),
                                                       ),
                                                       BlocProvider<DatesSelectedCubit>(
                                                         create: (context) => DatesSelectedCubit(
@@ -205,7 +221,9 @@ class ExpensePlanningPage extends StatelessWidget {
 
                                                       BlocProvider.value(value: context.read<WarmModeToggleCubit>()),
                                                     ],
-                                                    child: EditPlanEntryDialog.entry(record: state.plan.planEntries[index]),
+                                                    child: EditPlanEntryDialog.entry(
+                                                      record: state.plan.planEntries[index],
+                                                    ),
                                                   );
                                                 },
                                               );
@@ -214,9 +232,14 @@ class ExpensePlanningPage extends StatelessWidget {
                                               state.plan.planEntries[index].entry.startDate != null
                                                   ? Container(
                                                       margin: EdgeInsets.only(left: 2.w),
-                                                      padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w, vertical: 0.5.h),
+                                                      padding: EdgeInsetsGeometry.symmetric(
+                                                        horizontal: 2.w,
+                                                        vertical: 0.5.h,
+                                                      ),
                                                       decoration: BoxDecoration(
-                                                        border: BoxBorder.all(color: Color(state.plan.planEntries[index].colors[0])),
+                                                        border: BoxBorder.all(
+                                                          color: Color(state.plan.planEntries[index].colors[0]),
+                                                        ),
                                                         borderRadius: BorderRadius.circular(8),
                                                       ),
                                                       child: Text(
@@ -242,7 +265,9 @@ class ExpensePlanningPage extends StatelessWidget {
                                                 builder: (_) {
                                                   return BlocProvider.value(
                                                     value: context.read<WarmModeToggleCubit>(),
-                                                    child: EditPlanEntryDialog.entry(record: state.plan.planEntries[index]),
+                                                    child: EditPlanEntryDialog.entry(
+                                                      record: state.plan.planEntries[index],
+                                                    ),
                                                   );
                                                 },
                                               );
@@ -281,7 +306,9 @@ class ExpensePlanningPage extends StatelessWidget {
                       borderRadius: BorderRadius.circular(4),
                       border: BoxBorder.all(color: Centre.secondaryColor, width: 0.2.w),
                       color: Centre.cardColor,
-                      boxShadow: [BoxShadow(color: Centre.shadowbgColor, offset: Offset(0, 2), blurRadius: 6, spreadRadius: 0)],
+                      boxShadow: [
+                        BoxShadow(color: Centre.shadowbgColor, offset: Offset(0, 2), blurRadius: 6, spreadRadius: 0),
+                      ],
                     ),
                     child: Text("Total      \$5,678.34", style: Centre.semiTitle2Text),
                   ),
@@ -296,6 +323,7 @@ class ExpensePlanningPage extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         RecordBucket(
+                          planId: state.plan.planId,
                           type: RecordType.sectionTotal,
                           feedback: Row(
                             children: [
@@ -325,6 +353,7 @@ class ExpensePlanningPage extends StatelessWidget {
                           bucketName: "Total",
                         ),
                         RecordBucket(
+                          planId: state.plan.planId,
                           type: RecordType.entry,
                           feedback: Row(
                             children: [
@@ -337,6 +366,7 @@ class ExpensePlanningPage extends StatelessWidget {
                         ),
 
                         RecordBucket(
+                          planId: state.plan.planId,
                           type: RecordType.sectionTitle,
                           feedback: Row(
                             children: [

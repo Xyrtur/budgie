@@ -1,6 +1,8 @@
 import 'package:budgie/blocs/cubits.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
+import 'package:budgie/utils/repository.dart';
+import 'package:drift/drift.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
@@ -8,13 +10,31 @@ import 'package:sizer/sizer.dart';
 class RecordBucket extends StatelessWidget {
   final Widget feedback;
   final RecordType type;
+  final int planId;
   final String bucketName;
-  const RecordBucket({super.key, required this.feedback, required this.bucketName, required this.type});
+  const RecordBucket({
+    super.key,
+    required this.feedback,
+    required this.bucketName,
+    required this.type,
+    required this.planId,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Draggable<RecordType>(
-      data: type,
+    return Draggable<PlanEntriesCompanion>(
+      data: PlanEntriesCompanion(
+        planId: Value(planId),
+        name: Value(
+          type == RecordType.entry
+              ? "Entry"
+              : type == RecordType.sectionTitle
+              ? "Section"
+              : "Total",
+        ),
+        recordType: Value(type),
+        amount: Value(0),
+      ),
       feedback: Transform.translate(
         offset: Offset(-15.w, 0),
         child: BlocBuilder<WarmModeToggleCubit, bool>(
