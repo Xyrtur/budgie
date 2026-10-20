@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:budgie/models/expense_plan_models.dart';
 import 'package:budgie/models/graph_totals.dart';
 import 'package:budgie/models/transaction_models.dart';
-import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/datetime_ext.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
@@ -342,6 +341,7 @@ class BudgieDatabase extends _$BudgieDatabase {
         await into(planEntryColors).insert(PlanEntryColorsCompanion.insert(entryId: entryId, color: color));
       }
 
+      // Recalculate totals
       await customStatement(
         '''      
         UPDATE plan_entries AS total      
