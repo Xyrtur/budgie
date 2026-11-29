@@ -1,3 +1,4 @@
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/models/transaction_models.dart';
 import 'package:budgie/screens/landing_pageview.dart';
@@ -24,10 +25,10 @@ class _SpendingOverviewPageState extends State<SpendingOverviewPage> with Ticker
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<WarmModeToggleCubit, bool>(
-      builder: (_, warmModeToggled) {
+    return BlocBuilder<SettingsBloc, SettingsState>(
+      builder: (_, settingsState) {
         return ConditionalWarmFilter(
-          enabled: warmModeToggled,
+          enabled: settingsState.appSetting.warmModeToggled,
           child: SafeArea(
             bottom: false,
             child: Scaffold(

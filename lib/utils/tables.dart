@@ -35,12 +35,14 @@ class FixedCosts extends Table {
 class BudgetPeriods extends Table {
   late final id = integer().autoIncrement()();
   late final startDate = dateTime()();
-  late final Column<DateTime> endDate = dateTime().check(endDate.isBiggerThan(startDate))();
+  late final Column<DateTime> endDate = dateTime().nullable().check(
+    endDate.isNull() | endDate.isBiggerThan(startDate),
+  )();
 }
 
 class CategoryBudgetLimits extends Table {
   late final id = integer().autoIncrement()();
-  late final categoryId = integer().references(Categories, #id)();
+  late final categoryId = integer().references(Categories, #id, onDelete: KeyAction.cascade)();
   late final planningPeriodId = integer().references(BudgetPeriods, #id, onDelete: KeyAction.cascade)();
   // Stored in cents to avoid floating-point rounding problems
   late final amount = integer()();
@@ -83,6 +85,7 @@ class AccountBalances extends Table {
   late final name = text()();
   // Amount in cents
   late final total = integer()();
+  late final position = integer()();
   late final isExpenseAccount = boolean().withDefault(const Constant(false))();
 }
 

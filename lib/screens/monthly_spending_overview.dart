@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/models/transaction_models.dart';
 import 'package:budgie/utils/centre.dart';
@@ -44,7 +45,7 @@ class MonthlySpendingOverview extends StatelessWidget {
                     BlocProvider<AddExpenseCategoryBtnsCubit>(create: (context) => AddExpenseCategoryBtnsCubit(null)),
                     BlocProvider<DatesSelectedCubit>(create: (context) => DatesSelectedCubit()),
                     BlocProvider<IsIncomeToggleCubit>(create: (context) => IsIncomeToggleCubit()),
-                    BlocProvider<WarmModeToggleCubit>.value(value: context.read<WarmModeToggleCubit>()),
+                    BlocProvider<SettingsBloc>.value(value: context.read<SettingsBloc>()),
                     BlocProvider<SpendingOverviewBloc>.value(value: context.read<SpendingOverviewBloc>()),
                   ],
                   child: AddEditExpenseDialog(

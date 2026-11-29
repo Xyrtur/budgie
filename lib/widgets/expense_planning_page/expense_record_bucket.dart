@@ -1,4 +1,4 @@
-import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/repository.dart';
@@ -37,13 +37,13 @@ class RecordBucket extends StatelessWidget {
       ),
       feedback: Transform.translate(
         offset: Offset(-15.w, 0),
-        child: BlocBuilder<WarmModeToggleCubit, bool>(
-          bloc: context.read<WarmModeToggleCubit>(),
-          builder: (_, warmModeToggled) {
+        child: BlocBuilder<SettingsBloc, SettingsState>(
+          bloc: context.read<SettingsBloc>(),
+          builder: (_, settingsState) {
             return ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: ConditionalWarmFilter(
-                enabled: warmModeToggled,
+                enabled: settingsState.appSetting.warmModeToggled,
                 child: Material(
                   color: Colors.transparent,
                   child: Container(

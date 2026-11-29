@@ -1,5 +1,6 @@
 import 'package:budgie/blocs/cubits.dart';
 import 'package:budgie/blocs/expense_plan_bloc.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/models/expense_plan_models.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
@@ -46,12 +47,12 @@ class EditPlanEntryDialog extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
       elevation: 1,
       insetPadding: EdgeInsets.symmetric(horizontal: record != null ? 0 : 15.w),
-      content: BlocBuilder<WarmModeToggleCubit, bool>(
-        builder: (_, warmModeToggled) {
+      content: BlocBuilder<SettingsBloc, SettingsState>(
+        builder: (_, settingsState) {
           return ClipRRect(
             borderRadius: BorderRadius.circular(30),
             child: ConditionalWarmFilter(
-              enabled: warmModeToggled,
+              enabled: settingsState.appSetting.warmModeToggled,
               child: Material(
                 color: Centre.dialogBgColor,
                 borderRadius: BorderRadius.circular(30),
@@ -110,7 +111,6 @@ class EditPlanEntryDialog extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(7),
                                   ),
                                   child: ChooseColorBtn(
-                                    categoryName: null,
                                     inExpensePlansPage: true,
                                     planId: record?.entry.planId,
                                     editingEntryColors: true,
@@ -265,8 +265,8 @@ class DatePickerRow extends StatelessWidget {
 
                         showDialog(
                           context: context,
-                          builder: (_) => BlocProvider<WarmModeToggleCubit>.value(
-                            value: context.read<WarmModeToggleCubit>(),
+                          builder: (_) => BlocProvider<SettingsBloc>.value(
+                            value: context.read<SettingsBloc>(),
                             child: CustomMonthPicker(dateSelected: context.read<DatesSelectedCubit>().state.first),
                           ),
                         ).then((date) {
@@ -350,8 +350,8 @@ class DatePickerRow extends StatelessWidget {
 
                         showDialog(
                           context: context,
-                          builder: (_) => BlocProvider<WarmModeToggleCubit>.value(
-                            value: context.read<WarmModeToggleCubit>(),
+                          builder: (_) => BlocProvider<SettingsBloc>.value(
+                            value: context.read<SettingsBloc>(),
                             child: CustomMonthPicker(dateSelected: context.read<DatesSelectedCubit>().state.last),
                           ),
                         ).then((date) {

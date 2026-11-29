@@ -14,7 +14,16 @@ class FixedCostLimit {
 }
 
 class CategoryLimit {
+  final int categoryBudgetLimitId;
   final String name;
+  final int color;
   final int limit;
-  CategoryLimit({required this.name, required this.limit});
+  final bool isArchived;
+  CategoryLimit({
+    required this.categoryBudgetLimitId,
+    required this.name,
+    required this.color,
+    required this.limit,
+    required this.isArchived,
+  });
 }

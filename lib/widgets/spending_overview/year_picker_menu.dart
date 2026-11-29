@@ -1,5 +1,5 @@
 import 'package:aligned_dialog/aligned_dialog.dart';
-import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:flutter/material.dart';
@@ -80,10 +80,10 @@ class YearPickerMenuState extends State<YearPickerMenu> with SingleTickerProvide
                         height: 15.h,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(8),
-                          color: context.read<WarmModeToggleCubit>().state
+                          color: context.read<SettingsBloc>().state.appSetting.warmModeToggled
                               ? Color.fromARGB(255, 37, 36, 45)
                               : Centre.dialogBgColor,
-                          border: context.read<WarmModeToggleCubit>().state
+                          border: context.read<SettingsBloc>().state.appSetting.warmModeToggled
                               ? Border.all(color: Color.fromARGB(255, 25, 25, 30))
                               : Border.all(color: const Color(0xff363B56)),
                           boxShadow: [

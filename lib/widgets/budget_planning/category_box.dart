@@ -1,4 +1,5 @@
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/models/budget_period_models.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,19 +7,9 @@ import 'package:sizer/sizer.dart';
 
 class CategoryBox extends StatefulWidget {
   final GlobalKey<CategoryBoxState> textFieldKey;
-  final String categoryName;
-  final Color categoryColor;
-  final int categoryIndex;
-  final String initialText;
+  final CategoryLimit categoryLimitInfo;
 
-  const CategoryBox({
-    super.key,
-    required this.textFieldKey,
-    required this.categoryName,
-    required this.categoryColor,
-    required this.categoryIndex,
-    required this.initialText,
-  });
+  const CategoryBox({super.key, required this.textFieldKey, required this.categoryLimitInfo});
 
   @override
   State<CategoryBox> createState() => CategoryBoxState();
@@ -39,8 +30,8 @@ class CategoryBoxState extends State<CategoryBox> {
   @override
   void initState() {
     super.initState();
-    controller.text = widget.initialText;
-    previousCost = widget.initialText;
+    controller.text = (widget.categoryLimitInfo.limit / 100).toStringAsFixed(2);
+    previousCost = (widget.categoryLimitInfo.limit / 100).toStringAsFixed(2);
     focusNode.addListener(() {
       if (!focusNode.hasFocus) {
         updateBudgetTotal(double.tryParse(controller.text) ?? 0);
@@ -75,25 +66,33 @@ class CategoryBoxState extends State<CategoryBox> {
             decoration: BoxDecoration(
               color: Centre.cardColor,
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: Color.lerp(const Color(0xff363B56), widget.categoryColor, 0.4)!),
+              border: Border.all(
+                color: Color.lerp(const Color(0xff363B56), Color(widget.categoryLimitInfo.color), 0.4)!,
+              ),
             ),
 
-            child: Text(widget.categoryName),
+            child: Text(widget.categoryLimitInfo.name),
           ),
-          TextFormField(
-            key: widget.textFieldKey,
-            controller: controller,
-            focusNode: focusNode,
-            textAlign: TextAlign.center,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              prefixIcon: Text('\$ ', style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 14)),
-              prefixIconConstraints: BoxConstraints(minWidth: 0, minHeight: 0),
-            ),
-            onFieldSubmitted: (value) {
-              updateBudgetTotal(double.tryParse(value) ?? 0);
-            },
-          ),
+          //TODO: use isArchived to make the box look grayed out and fix up text aesthetic
+          widget.categoryLimitInfo.isArchived
+              ? Text("\$ $previousCost")
+              : TextFormField(
+                  key: widget.textFieldKey,
+                  controller: controller,
+                  focusNode: focusNode,
+                  textAlign: TextAlign.center,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    prefixIcon: Text(
+                      '\$ ',
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 14),
+                    ),
+                    prefixIconConstraints: BoxConstraints(minWidth: 0, minHeight: 0),
+                  ),
+                  onFieldSubmitted: (value) {
+                    updateBudgetTotal(double.tryParse(value) ?? 0);
+                  },
+                ),
         ],
       ),
     );

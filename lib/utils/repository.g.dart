@@ -792,10 +792,11 @@ class $BudgetPeriodsTable extends BudgetPeriods
   late final GeneratedColumn<DateTime> endDate = GeneratedColumn<DateTime>(
     'end_date',
     aliasedName,
-    false,
-    check: () => ComparableExpr(endDate).isBiggerThan(startDate),
+    true,
+    check: () =>
+        endDate.isNull() | ComparableExpr(endDate).isBiggerThan(startDate),
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
   );
   @override
   List<GeneratedColumn> get $columns => [id, startDate, endDate];
@@ -827,8 +828,6 @@ class $BudgetPeriodsTable extends BudgetPeriods
         _endDateMeta,
         endDate.isAcceptableOrUnknown(data['end_date']!, _endDateMeta),
       );
-    } else if (isInserting) {
-      context.missing(_endDateMeta);
     }
     return context;
   }
@@ -850,7 +849,7 @@ class $BudgetPeriodsTable extends BudgetPeriods
       endDate: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}end_date'],
-      )!,
+      ),
     );
   }
 
@@ -863,18 +862,16 @@ class $BudgetPeriodsTable extends BudgetPeriods
 class BudgetPeriod extends DataClass implements Insertable<BudgetPeriod> {
   final int id;
   final DateTime startDate;
-  final DateTime endDate;
-  const BudgetPeriod({
-    required this.id,
-    required this.startDate,
-    required this.endDate,
-  });
+  final DateTime? endDate;
+  const BudgetPeriod({required this.id, required this.startDate, this.endDate});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['start_date'] = Variable<DateTime>(startDate);
-    map['end_date'] = Variable<DateTime>(endDate);
+    if (!nullToAbsent || endDate != null) {
+      map['end_date'] = Variable<DateTime>(endDate);
+    }
     return map;
   }
 
@@ -882,7 +879,9 @@ class BudgetPeriod extends DataClass implements Insertable<BudgetPeriod> {
     return BudgetPeriodsCompanion(
       id: Value(id),
       startDate: Value(startDate),
-      endDate: Value(endDate),
+      endDate: endDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endDate),
     );
   }
 
@@ -894,7 +893,7 @@ class BudgetPeriod extends DataClass implements Insertable<BudgetPeriod> {
     return BudgetPeriod(
       id: serializer.fromJson<int>(json['id']),
       startDate: serializer.fromJson<DateTime>(json['startDate']),
-      endDate: serializer.fromJson<DateTime>(json['endDate']),
+      endDate: serializer.fromJson<DateTime?>(json['endDate']),
     );
   }
   @override
@@ -903,16 +902,19 @@ class BudgetPeriod extends DataClass implements Insertable<BudgetPeriod> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'startDate': serializer.toJson<DateTime>(startDate),
-      'endDate': serializer.toJson<DateTime>(endDate),
+      'endDate': serializer.toJson<DateTime?>(endDate),
     };
   }
 
-  BudgetPeriod copyWith({int? id, DateTime? startDate, DateTime? endDate}) =>
-      BudgetPeriod(
-        id: id ?? this.id,
-        startDate: startDate ?? this.startDate,
-        endDate: endDate ?? this.endDate,
-      );
+  BudgetPeriod copyWith({
+    int? id,
+    DateTime? startDate,
+    Value<DateTime?> endDate = const Value.absent(),
+  }) => BudgetPeriod(
+    id: id ?? this.id,
+    startDate: startDate ?? this.startDate,
+    endDate: endDate.present ? endDate.value : this.endDate,
+  );
   BudgetPeriod copyWithCompanion(BudgetPeriodsCompanion data) {
     return BudgetPeriod(
       id: data.id.present ? data.id.value : this.id,
@@ -945,7 +947,7 @@ class BudgetPeriod extends DataClass implements Insertable<BudgetPeriod> {
 class BudgetPeriodsCompanion extends UpdateCompanion<BudgetPeriod> {
   final Value<int> id;
   final Value<DateTime> startDate;
-  final Value<DateTime> endDate;
+  final Value<DateTime?> endDate;
   const BudgetPeriodsCompanion({
     this.id = const Value.absent(),
     this.startDate = const Value.absent(),
@@ -954,9 +956,8 @@ class BudgetPeriodsCompanion extends UpdateCompanion<BudgetPeriod> {
   BudgetPeriodsCompanion.insert({
     this.id = const Value.absent(),
     required DateTime startDate,
-    required DateTime endDate,
-  }) : startDate = Value(startDate),
-       endDate = Value(endDate);
+    this.endDate = const Value.absent(),
+  }) : startDate = Value(startDate);
   static Insertable<BudgetPeriod> custom({
     Expression<int>? id,
     Expression<DateTime>? startDate,
@@ -972,7 +973,7 @@ class BudgetPeriodsCompanion extends UpdateCompanion<BudgetPeriod> {
   BudgetPeriodsCompanion copyWith({
     Value<int>? id,
     Value<DateTime>? startDate,
-    Value<DateTime>? endDate,
+    Value<DateTime?>? endDate,
   }) {
     return BudgetPeriodsCompanion(
       id: id ?? this.id,
@@ -1345,7 +1346,7 @@ class $CategoryBudgetLimitsTable extends CategoryBudgetLimits
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES categories (id)',
+      'REFERENCES categories (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _planningPeriodIdMeta = const VerificationMeta(
@@ -2734,6 +2735,17 @@ class $AccountBalancesTable extends AccountBalances
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _isExpenseAccountMeta = const VerificationMeta(
     'isExpenseAccount',
   );
@@ -2750,7 +2762,13 @@ class $AccountBalancesTable extends AccountBalances
     defaultValue: const Constant(false),
   );
   @override
-  List<GeneratedColumn> get $columns => [id, name, total, isExpenseAccount];
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    total,
+    position,
+    isExpenseAccount,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2782,6 +2800,14 @@ class $AccountBalancesTable extends AccountBalances
     } else if (isInserting) {
       context.missing(_totalMeta);
     }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
     if (data.containsKey('is_expense_account')) {
       context.handle(
         _isExpenseAccountMeta,
@@ -2812,6 +2838,10 @@ class $AccountBalancesTable extends AccountBalances
         DriftSqlType.int,
         data['${effectivePrefix}total'],
       )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
       isExpenseAccount: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_expense_account'],
@@ -2829,11 +2859,13 @@ class AccountBalance extends DataClass implements Insertable<AccountBalance> {
   final int id;
   final String name;
   final int total;
+  final int position;
   final bool isExpenseAccount;
   const AccountBalance({
     required this.id,
     required this.name,
     required this.total,
+    required this.position,
     required this.isExpenseAccount,
   });
   @override
@@ -2842,6 +2874,7 @@ class AccountBalance extends DataClass implements Insertable<AccountBalance> {
     map['id'] = Variable<int>(id);
     map['name'] = Variable<String>(name);
     map['total'] = Variable<int>(total);
+    map['position'] = Variable<int>(position);
     map['is_expense_account'] = Variable<bool>(isExpenseAccount);
     return map;
   }
@@ -2851,6 +2884,7 @@ class AccountBalance extends DataClass implements Insertable<AccountBalance> {
       id: Value(id),
       name: Value(name),
       total: Value(total),
+      position: Value(position),
       isExpenseAccount: Value(isExpenseAccount),
     );
   }
@@ -2864,6 +2898,7 @@ class AccountBalance extends DataClass implements Insertable<AccountBalance> {
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       total: serializer.fromJson<int>(json['total']),
+      position: serializer.fromJson<int>(json['position']),
       isExpenseAccount: serializer.fromJson<bool>(json['isExpenseAccount']),
     );
   }
@@ -2874,6 +2909,7 @@ class AccountBalance extends DataClass implements Insertable<AccountBalance> {
       'id': serializer.toJson<int>(id),
       'name': serializer.toJson<String>(name),
       'total': serializer.toJson<int>(total),
+      'position': serializer.toJson<int>(position),
       'isExpenseAccount': serializer.toJson<bool>(isExpenseAccount),
     };
   }
@@ -2882,11 +2918,13 @@ class AccountBalance extends DataClass implements Insertable<AccountBalance> {
     int? id,
     String? name,
     int? total,
+    int? position,
     bool? isExpenseAccount,
   }) => AccountBalance(
     id: id ?? this.id,
     name: name ?? this.name,
     total: total ?? this.total,
+    position: position ?? this.position,
     isExpenseAccount: isExpenseAccount ?? this.isExpenseAccount,
   );
   AccountBalance copyWithCompanion(AccountBalancesCompanion data) {
@@ -2894,6 +2932,7 @@ class AccountBalance extends DataClass implements Insertable<AccountBalance> {
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       total: data.total.present ? data.total.value : this.total,
+      position: data.position.present ? data.position.value : this.position,
       isExpenseAccount: data.isExpenseAccount.present
           ? data.isExpenseAccount.value
           : this.isExpenseAccount,
@@ -2906,13 +2945,14 @@ class AccountBalance extends DataClass implements Insertable<AccountBalance> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('total: $total, ')
+          ..write('position: $position, ')
           ..write('isExpenseAccount: $isExpenseAccount')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, total, isExpenseAccount);
+  int get hashCode => Object.hash(id, name, total, position, isExpenseAccount);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2920,6 +2960,7 @@ class AccountBalance extends DataClass implements Insertable<AccountBalance> {
           other.id == this.id &&
           other.name == this.name &&
           other.total == this.total &&
+          other.position == this.position &&
           other.isExpenseAccount == this.isExpenseAccount);
 }
 
@@ -2927,30 +2968,36 @@ class AccountBalancesCompanion extends UpdateCompanion<AccountBalance> {
   final Value<int> id;
   final Value<String> name;
   final Value<int> total;
+  final Value<int> position;
   final Value<bool> isExpenseAccount;
   const AccountBalancesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.total = const Value.absent(),
+    this.position = const Value.absent(),
     this.isExpenseAccount = const Value.absent(),
   });
   AccountBalancesCompanion.insert({
     this.id = const Value.absent(),
     required String name,
     required int total,
+    required int position,
     this.isExpenseAccount = const Value.absent(),
   }) : name = Value(name),
-       total = Value(total);
+       total = Value(total),
+       position = Value(position);
   static Insertable<AccountBalance> custom({
     Expression<int>? id,
     Expression<String>? name,
     Expression<int>? total,
+    Expression<int>? position,
     Expression<bool>? isExpenseAccount,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (total != null) 'total': total,
+      if (position != null) 'position': position,
       if (isExpenseAccount != null) 'is_expense_account': isExpenseAccount,
     });
   }
@@ -2959,12 +3006,14 @@ class AccountBalancesCompanion extends UpdateCompanion<AccountBalance> {
     Value<int>? id,
     Value<String>? name,
     Value<int>? total,
+    Value<int>? position,
     Value<bool>? isExpenseAccount,
   }) {
     return AccountBalancesCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       total: total ?? this.total,
+      position: position ?? this.position,
       isExpenseAccount: isExpenseAccount ?? this.isExpenseAccount,
     );
   }
@@ -2981,6 +3030,9 @@ class AccountBalancesCompanion extends UpdateCompanion<AccountBalance> {
     if (total.present) {
       map['total'] = Variable<int>(total.value);
     }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
     if (isExpenseAccount.present) {
       map['is_expense_account'] = Variable<bool>(isExpenseAccount.value);
     }
@@ -2993,6 +3045,7 @@ class AccountBalancesCompanion extends UpdateCompanion<AccountBalance> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('total: $total, ')
+          ..write('position: $position, ')
           ..write('isExpenseAccount: $isExpenseAccount')
           ..write(')'))
         .toString();
@@ -3366,6 +3419,13 @@ abstract class _$BudgieDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('fixed_costs', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'categories',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('category_budget_limits', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -4131,13 +4191,13 @@ typedef $$BudgetPeriodsTableCreateCompanionBuilder =
     BudgetPeriodsCompanion Function({
       Value<int> id,
       required DateTime startDate,
-      required DateTime endDate,
+      Value<DateTime?> endDate,
     });
 typedef $$BudgetPeriodsTableUpdateCompanionBuilder =
     BudgetPeriodsCompanion Function({
       Value<int> id,
       Value<DateTime> startDate,
-      Value<DateTime> endDate,
+      Value<DateTime?> endDate,
     });
 
 final class $$BudgetPeriodsTableReferences
@@ -4399,7 +4459,7 @@ class $$BudgetPeriodsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<DateTime> startDate = const Value.absent(),
-                Value<DateTime> endDate = const Value.absent(),
+                Value<DateTime?> endDate = const Value.absent(),
               }) => BudgetPeriodsCompanion(
                 id: id,
                 startDate: startDate,
@@ -4409,7 +4469,7 @@ class $$BudgetPeriodsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 required DateTime startDate,
-                required DateTime endDate,
+                Value<DateTime?> endDate = const Value.absent(),
               }) => BudgetPeriodsCompanion.insert(
                 id: id,
                 startDate: startDate,
@@ -6227,6 +6287,7 @@ typedef $$AccountBalancesTableCreateCompanionBuilder =
       Value<int> id,
       required String name,
       required int total,
+      required int position,
       Value<bool> isExpenseAccount,
     });
 typedef $$AccountBalancesTableUpdateCompanionBuilder =
@@ -6234,6 +6295,7 @@ typedef $$AccountBalancesTableUpdateCompanionBuilder =
       Value<int> id,
       Value<String> name,
       Value<int> total,
+      Value<int> position,
       Value<bool> isExpenseAccount,
     });
 
@@ -6258,6 +6320,11 @@ class $$AccountBalancesTableFilterComposer
 
   ColumnFilters<int> get total => $composableBuilder(
     column: $table.total,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6291,6 +6358,11 @@ class $$AccountBalancesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isExpenseAccount => $composableBuilder(
     column: $table.isExpenseAccount,
     builder: (column) => ColumnOrderings(column),
@@ -6314,6 +6386,9 @@ class $$AccountBalancesTableAnnotationComposer
 
   GeneratedColumn<int> get total =>
       $composableBuilder(column: $table.total, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
 
   GeneratedColumn<bool> get isExpenseAccount => $composableBuilder(
     column: $table.isExpenseAccount,
@@ -6361,11 +6436,13 @@ class $$AccountBalancesTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<int> total = const Value.absent(),
+                Value<int> position = const Value.absent(),
                 Value<bool> isExpenseAccount = const Value.absent(),
               }) => AccountBalancesCompanion(
                 id: id,
                 name: name,
                 total: total,
+                position: position,
                 isExpenseAccount: isExpenseAccount,
               ),
           createCompanionCallback:
@@ -6373,11 +6450,13 @@ class $$AccountBalancesTableTableManager
                 Value<int> id = const Value.absent(),
                 required String name,
                 required int total,
+                required int position,
                 Value<bool> isExpenseAccount = const Value.absent(),
               }) => AccountBalancesCompanion.insert(
                 id: id,
                 name: name,
                 total: total,
+                position: position,
                 isExpenseAccount: isExpenseAccount,
               ),
           withReferenceMapper: (p0) => p0

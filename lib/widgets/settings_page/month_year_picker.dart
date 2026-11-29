@@ -1,4 +1,5 @@
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/widgets/icon_button.dart';
@@ -33,12 +34,12 @@ class CustomMonthPickerState extends State<CustomMonthPicker> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
       backgroundColor: Centre.dialogBgColor,
       elevation: 1,
-      content: BlocBuilder<WarmModeToggleCubit, bool>(
-        builder: (_, warmModeToggled) {
+      content: BlocBuilder<SettingsBloc, SettingsState>(
+        builder: (_, settingsState) {
           return ClipRRect(
             borderRadius: BorderRadius.circular(30),
             child: ConditionalWarmFilter(
-              enabled: warmModeToggled,
+              enabled: settingsState.appSetting.warmModeToggled,
               child: Material(
                 borderRadius: BorderRadius.circular(30),
                 color: Centre.dialogBgColor,
@@ -117,8 +118,8 @@ class MonthYearAddingRangeButton extends StatelessWidget {
                 onTap: () {
                   showDialog(
                     context: context,
-                    builder: (_) => BlocProvider<WarmModeToggleCubit>.value(
-                      value: context.read<WarmModeToggleCubit>(),
+                    builder: (_) => BlocProvider<SettingsBloc>.value(
+                      value: context.read<SettingsBloc>(),
                       child: CustomMonthPicker(),
                     ),
                   ).then((date) {
@@ -131,8 +132,8 @@ class MonthYearAddingRangeButton extends StatelessWidget {
                 onTap: () {
                   showDialog(
                     context: context,
-                    builder: (_) => BlocProvider<WarmModeToggleCubit>.value(
-                      value: context.read<WarmModeToggleCubit>(),
+                    builder: (_) => BlocProvider<SettingsBloc>.value(
+                      value: context.read<SettingsBloc>(),
                       child: CustomMonthPicker(dateSelected: newDates[isStartDate ? 0 : 1]),
                     ),
                   ).then((date) {
@@ -183,8 +184,8 @@ class MonthYearEditingRangeButton extends StatelessWidget {
           onTap: () {
             showDialog(
               context: context,
-              builder: (_) => BlocProvider<WarmModeToggleCubit>.value(
-                value: context.read<WarmModeToggleCubit>(),
+              builder: (_) => BlocProvider<SettingsBloc>.value(
+                value: context.read<SettingsBloc>(),
                 child: CustomMonthPicker(dateSelected: dateRangeMap[id]![isStartDate ? 0 : 1]),
               ),
             ).then((date) {

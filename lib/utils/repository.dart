@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:budgie/models/budget_period_models.dart';
 import 'package:budgie/models/expense_plan_models.dart';
 import 'package:budgie/models/graph_totals.dart';
 import 'package:budgie/models/transaction_models.dart';
@@ -7,6 +8,7 @@ import 'package:budgie/utils/datetime_ext.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart' show Colors;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -45,9 +47,26 @@ class BudgieDatabase extends _$BudgieDatabase {
     );
   }
 
-  Future<void> initializeSettings() async {
-    await into(appSettings).insert(const AppSettingsCompanion(id: Value(1)), mode: InsertMode.insertOrIgnore);
-  }
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) async {
+      await m.createAll();
+      await into(categories).insert(
+        CategoriesCompanion.insert(name: 'Other Expenses', position: 0, color: Colors.grey.toARGB32(), isExpense: true),
+      );
+      await into(categories).insert(
+        CategoriesCompanion.insert(name: 'Other Incomes', position: 0, color: Colors.grey.toARGB32(), isExpense: false),
+      );
+      await into(appSettings).insert(
+        const AppSettingsCompanion(
+          id: Value(1),
+          includeFixedCosts: Value(false),
+          warmModeToggled: Value(false),
+          showSavingsToggled: Value(false),
+        ),
+      );
+    },
+  );
 
   // Get all transactions within current year > sort according to month and their category
   // sort it all into one big List<MonthTransactions> for the spending overview bloc
@@ -170,15 +189,23 @@ class BudgieDatabase extends _$BudgieDatabase {
       if (monthYear.isWithinPeriod(period: periodList[i])) {
         if (shortestPeriodIndex == null) {
           shortestPeriodIndex = i;
-        } else if (periodList[shortestPeriodIndex].endDate
+        } else if ((periodList[shortestPeriodIndex].endDate ?? DateTime.now())
                 .difference(periodList[shortestPeriodIndex].startDate)
                 .inDays >
-            periodList[i].endDate.difference(periodList[i].startDate).inDays) {
+            (periodList[i].endDate ?? DateTime.now()).difference(periodList[i].startDate).inDays) {
           shortestPeriodIndex = i;
         }
       }
     }
     return periodList[shortestPeriodIndex!].id;
+  }
+
+  Future<BudgetPeriod?> getBudgetPeriodForToday() async {
+    final now = DateTime.now();
+    final periods = await (select(
+      budgetPeriods,
+    )..where((p) => p.startDate.isSmallerOrEqualValue(now) & p.endDate.isBiggerOrEqualValue(now))).get();
+    return periods.firstOrNull;
   }
 
   // Given years selected, provide List<YearTotals>
@@ -378,7 +405,7 @@ class BudgieDatabase extends _$BudgieDatabase {
 
   // Fetch all budget periods
   Future<List<BudgetPeriod>> fetchAllBudgetPeriods() {
-    return (select(budgetPeriods)).get();
+    return (select(budgetPeriods)..orderBy([(t) => OrderingTerm.asc(t.startDate)])).get();
   }
 
   // Add budget period
@@ -391,15 +418,50 @@ class BudgieDatabase extends _$BudgieDatabase {
     return (delete(budgetPeriods)..where((row) => row.id.equals(id))).go();
   }
 
-  // Get list of fixed costs for selected period
-  Future<List<FixedCost>> fetchFixedCostsForPeriod(int periodId) async {
-    return await (select(fixedCosts)..where((row) => row.planningPeriodId.equals(periodId))).get();
+  // Get budget period info
+  Future<BudgetPeriodInfo> getBudgetPeriodInfo(int periodId) {
+    return transaction(() async {
+      final period = await (select(budgetPeriods)..where((p) => p.id.equals(periodId))).getSingleOrNull();
+
+      final fixedCostRows = await (select(fixedCosts)..where((c) => c.planningPeriodId.equals(periodId))).get();
+
+      final categoryRows = await (select(categoryBudgetLimits).join([
+        innerJoin(categories, categories.id.equalsExp(categoryBudgetLimits.categoryId)),
+      ])..where(categoryBudgetLimits.planningPeriodId.equals(periodId))).get();
+
+      return BudgetPeriodInfo(
+        info: period!,
+        fixedCostLimits: fixedCostRows.map((row) => FixedCostLimit(name: row.name, limit: row.amount)).toList(),
+        categoryLimitCosts: categoryRows.map((row) {
+          final limit = row.readTable(categoryBudgetLimits);
+          final category = row.readTable(categories);
+          return CategoryLimit(
+            categoryBudgetLimitId: limit.id,
+            name: category.name,
+            isArchived: category.isArchived,
+            color: category.color,
+            limit: limit.amount,
+          );
+        }).toList(),
+      );
+    });
   }
 
-  // Add / Edit Fixed Cost
-  Future<void> updateFixedCosts(List<FixedCost> updatedList) async {
-    await batch((b) {
-      b.insertAllOnConflictUpdate(fixedCosts, updatedList);
+  // Update fixed costs
+  Future<void> updateFixedCosts(int periodId, List<FixedCostLimit> limits) async {
+    await transaction(() async {
+      await (delete(fixedCosts)..where((cost) => cost.planningPeriodId.equals(periodId))).go();
+      if (limits.isEmpty) return;
+      await batch((batch) {
+        batch.insertAll(
+          fixedCosts,
+          limits
+              .map(
+                (item) => FixedCostsCompanion.insert(name: item.name, planningPeriodId: periodId, amount: item.limit),
+              )
+              .toList(),
+        );
+      });
     });
   }
 
@@ -409,42 +471,135 @@ class BudgieDatabase extends _$BudgieDatabase {
   }
 
   // Update category limits for selected period
-  Future<void> updateCategoryLimits(List<CategoryBudgetLimit> updatedList) async {
-    await batch((b) {
-      b.insertAllOnConflictUpdate(categoryBudgetLimits, updatedList);
+  Future<void> updateCategoryLimits(List<CategoryLimit> updatedList) async {
+    await transaction(() async {
+      for (final item in updatedList) {
+        await (update(categoryBudgetLimits)..where((row) => row.id.equals(item.categoryBudgetLimitId))).write(
+          CategoryBudgetLimitsCompanion(amount: Value(item.limit)),
+        );
+      }
     });
   }
 
   // Fetch list of categories
   Future<List<Category>> fetchCategories() {
-    return (select(categories)).get();
+    return (select(categories)..orderBy([(t) => OrderingTerm.asc(t.position)])).get();
   }
 
-  // Add category
-  Future<int> addEditCategory(CategoriesCompanion category) {
-    return into(categories).insertOnConflictUpdate(category);
+  // Add / Edit category
+  // Also handles archiving categories
+  Future<void> addEditCategory(CategoriesCompanion category) async {
+    if (category.id == Value.absent() || category.isArchived.value) {
+      // If new category, shift positions down (+1), if archiving, shift up (-1)
+      if (category.isExpense.value) {
+        // shift positions of income and archived categories
+        await transaction(() async {
+          await (update(categories)..where((c) => c.isExpense.equals(false) | c.isArchived.equals(true))).write(
+            CategoriesCompanion.custom(
+              position: categories.position + Constant(category.id == Value.absent() ? 1 : -1),
+            ),
+          );
+          await into(categories).insertOnConflictUpdate(category);
+        });
+      } else {
+        // shift positions of archived categories
+        await transaction(() async {
+          await (update(categories)..where((c) => c.isArchived.equals(true))).write(
+            CategoriesCompanion.custom(
+              position: categories.position + Constant(category.id == Value.absent() ? 1 : -1),
+            ),
+          );
+          await into(categories).insertOnConflictUpdate(category);
+        });
+      }
+    } else {
+      await into(categories).insertOnConflictUpdate(category);
+    }
   }
 
   // Reorder categories
+  // Ordered as [Expense, Income, Archived]
   Future<void> reorderCategories(List<Category> updatedList) async {
+    if (updatedList[0].isArchived) {
+      // Add the number of expense and income categories to each position to offset in the list
+      final countExpression = categories.id.count();
+      final query = selectOnly(categories)
+        ..addColumns([countExpression])
+        ..where(categories.isArchived.equals(false));
+      final row = await query.getSingle();
+
+      int? numNonArchivedCategories = row.read(countExpression);
+      for (int i = 0; i < updatedList.length; i++) {
+        updatedList[i] = updatedList[i].copyWith(position: i + (numNonArchivedCategories ?? 0));
+      }
+    } else if (!updatedList[0].isExpense) {
+      // Add the number of expense categories to each position to offset in the list
+      final countExpression = categories.id.count();
+      final query = selectOnly(categories)
+        ..addColumns([countExpression])
+        ..where(categories.isExpense.equals(true));
+      final row = await query.getSingle();
+
+      int? numExpenseCategories = row.read(countExpression);
+      for (int i = 0; i < updatedList.length; i++) {
+        updatedList[i] = updatedList[i].copyWith(position: i + (numExpenseCategories ?? 0));
+      }
+    }
     await batch((b) {
       b.insertAllOnConflictUpdate(categories, updatedList);
     });
   }
 
   // Delete category
-  Future<int> deleteCategory(int id) {
-    return (delete(categories)..where((row) => row.id.equals(id))).go();
+  Future<void> deleteCategory(int id, int? transferToCategoryId) async {
+    // Transfer transactions or delete them
+    if (transferToCategoryId == null) {
+      await (delete(transactions)..where((t) => t.categoryId.equals(id))).go();
+    } else {
+      transaction(() async {
+        await (update(
+          transactions,
+        )..where((t) => t.categoryId.equals(id))).write(TransactionsCompanion(categoryId: Value(transferToCategoryId)));
+      });
+    }
+
+    // Update other category positions accordingly
+    return transaction(() async {
+      final category = await (select(categories)..where((c) => c.id.equals(id))).getSingle();
+      await (delete(categories)..where((c) => c.id.equals(id))).go();
+      await customUpdate(
+        'UPDATE categories SET position = position - 1 WHERE position > ?',
+        variables: [Variable.withInt(category.position)],
+        updates: {categories},
+      );
+    });
   }
 
   // Fetch list of account balances
   Future<List<AccountBalance>> fetchAccountBalances() {
-    return (select(accountBalances)).get();
+    return (select(accountBalances)..orderBy([(t) => OrderingTerm.asc(t.position)])).get();
   }
 
   // Add account
   Future<int> addEditAccount(AccountBalancesCompanion account) {
     return into(accountBalances).insertOnConflictUpdate(account);
+  }
+
+  // Toggle which account is used for expenses
+  Future<void> toggleExpenseAccount(int accountId) {
+    return transaction(() async {
+      final account = await (select(accountBalances)..where((a) => a.id.equals(accountId))).getSingle();
+      if (account.isExpenseAccount) {
+        await (update(
+          accountBalances,
+        )..where((a) => a.id.equals(accountId))).write(const AccountBalancesCompanion(isExpenseAccount: Value(false)));
+      } else {
+        await update(accountBalances).write(const AccountBalancesCompanion(isExpenseAccount: Value(false)));
+        await (update(
+          accountBalances,
+        )..where((a) => a.id.equals(accountId))).write(const AccountBalancesCompanion(isExpenseAccount: Value(true)));
+      }
+    });
   }
 
   // Delete account
@@ -459,25 +614,41 @@ class BudgieDatabase extends _$BudgieDatabase {
     });
   }
 
+  Future<AppSetting> fetchAppSettings() {
+    return (select(appSettings).getSingle());
+  }
+
   // Toggle show savings
-  Future<void> toggleShowSavings(bool toggle) {
-    return (update(
-      appSettings,
-    )..where((t) => t.id.equals(1))).write(AppSettingsCompanion(showSavingsToggled: Value(toggle)));
+  Future<void> toggleShowSavings() async {
+    await transaction(() async {
+      final settings = await (select(appSettings)..where((s) => s.id.equals(1))).getSingle();
+
+      await (update(appSettings)..where((t) => t.id.equals(1))).write(
+        AppSettingsCompanion(showSavingsToggled: Value(settings.showSavingsToggled)),
+      );
+    });
   }
 
   // Toggle warm mode
-  Future<void> toggleWarmMode(bool toggle) {
-    return (update(
-      appSettings,
-    )..where((t) => t.id.equals(1))).write(AppSettingsCompanion(warmModeToggled: Value(toggle)));
+  Future<void> toggleWarmMode() async {
+    await transaction(() async {
+      final settings = await (select(appSettings)..where((s) => s.id.equals(1))).getSingle();
+
+      await (update(
+        appSettings,
+      )..where((t) => t.id.equals(1))).write(AppSettingsCompanion(warmModeToggled: Value(settings.warmModeToggled)));
+    });
   }
 
   // Toggle include fixed costs
-  Future<void> includeFixedCosts(bool toggle) {
-    return (update(
-      appSettings,
-    )..where((t) => t.id.equals(1))).write(AppSettingsCompanion(includeFixedCosts: Value(toggle)));
+  Future<void> includeFixedCosts() async {
+    await transaction(() async {
+      final settings = await (select(appSettings)..where((s) => s.id.equals(1))).getSingle();
+
+      await (update(appSettings)..where((t) => t.id.equals(1))).write(
+        AppSettingsCompanion(includeFixedCosts: Value(settings.includeFixedCosts)),
+      );
+    });
   }
 
   // Import data

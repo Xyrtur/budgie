@@ -92,13 +92,6 @@ class AddingDateRangeCubit extends Cubit<List<DateTime?>> {
   }
 }
 
-class WarmModeToggleCubit extends Cubit<bool> {
-  WarmModeToggleCubit() : super(false);
-  void toggle() {
-    emit(!state);
-  }
-}
-
 class FABIconCubit extends Cubit<PageSelected> {
   FABIconCubit() : super(PageSelected.Overview);
 
@@ -288,7 +281,6 @@ class ImportCubit extends Cubit<BudgieDatabase> {
 
   void replaceDatabase() async {
     final newDb = await db.importData();
-    await newDb.initializeSettings();
     emit(newDb);
   }
 }

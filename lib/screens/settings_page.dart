@@ -1,4 +1,4 @@
-import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/widgets/settings_page/budget_planning_periods_section.dart';
@@ -23,10 +23,11 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<WarmModeToggleCubit, bool>(
-      builder: (_, warmModeToggled) {
+    return BlocBuilder<SettingsBloc, SettingsState>(
+      buildWhen: (previous, current) => current is SettingsInitial || current is SettingsTogglesUpdated,
+      builder: (_, settingsState) {
         return ConditionalWarmFilter(
-          enabled: warmModeToggled,
+          enabled: settingsState.appSetting.warmModeToggled,
           child: SafeArea(
             bottom: false,
             child: Scaffold(
@@ -41,71 +42,63 @@ class _SettingsPageState extends State<SettingsPage> {
                           Text("Settings", style: Centre.titleText),
                           SizedBox(height: 0.5.h),
                           Divider(),
-                          BlocBuilder<TempIncludeFixedCubit, bool>(
-                            builder: (_, enabled) {
-                              return GestureDetector(
-                                onTap: () {
-                                  context.read<TempIncludeFixedCubit>().toggle();
-                                },
-                                child: Padding(
-                                  padding: EdgeInsets.only(top: 1.h),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Transform.scale(
-                                        scale: 0.8,
-                                        child: Switch(
-                                          thumbIcon: Centre.thumbIcon,
-                                          thumbColor: Centre.thumbColor,
-                                          trackColor: Centre.trackColor,
-                                          trackOutlineColor: Centre.trackOutlineColor,
-
-                                          value: enabled,
-                                          onChanged: (bool value) {
-                                            context.read<TempIncludeFixedCubit>().toggle();
-                                          },
-                                        ),
-                                      ),
-                                      SizedBox(width: 3.w),
-                                      Text("Include Fixed Costs in Bar Graphs", style: Centre.semiTitle2Text),
-                                    ],
-                                  ),
-                                ),
-                              );
+                          GestureDetector(
+                            onTap: () {
+                              context.read<SettingsBloc>().add(IncludeFixedCostsToggled());
                             },
+                            child: Padding(
+                              padding: EdgeInsets.only(top: 1.h),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Transform.scale(
+                                    scale: 0.8,
+                                    child: Switch(
+                                      thumbIcon: Centre.thumbIcon,
+                                      thumbColor: Centre.thumbColor,
+                                      trackColor: Centre.trackColor,
+                                      trackOutlineColor: Centre.trackOutlineColor,
+
+                                      value: settingsState.appSetting.includeFixedCosts,
+                                      onChanged: (bool value) {
+                                        context.read<SettingsBloc>().add(IncludeFixedCostsToggled());
+                                      },
+                                    ),
+                                  ),
+                                  SizedBox(width: 3.w),
+                                  Text("Include Fixed Costs in Bar Graphs", style: Centre.semiTitle2Text),
+                                ],
+                              ),
+                            ),
                           ),
-                          BlocBuilder<WarmModeToggleCubit, bool>(
-                            builder: (_, enabled) {
-                              return GestureDetector(
-                                onTap: () {
-                                  context.read<WarmModeToggleCubit>().toggle();
-                                },
-                                child: Padding(
-                                  padding: EdgeInsets.only(bottom: 2.h),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Transform.scale(
-                                        scale: 0.8,
-                                        child: Switch(
-                                          thumbIcon: Centre.thumbIcon,
-                                          thumbColor: Centre.thumbColor,
-                                          trackColor: Centre.trackColor,
-                                          trackOutlineColor: Centre.trackOutlineColor,
-
-                                          value: enabled,
-                                          onChanged: (bool value) {
-                                            context.read<WarmModeToggleCubit>().toggle();
-                                          },
-                                        ),
-                                      ),
-                                      SizedBox(width: 3.w),
-                                      Text("Toggle warm mode", style: Centre.semiTitle2Text),
-                                    ],
-                                  ),
-                                ),
-                              );
+                          GestureDetector(
+                            onTap: () {
+                              context.read<SettingsBloc>().add(WarmModeToggled());
                             },
+                            child: Padding(
+                              padding: EdgeInsets.only(bottom: 2.h),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Transform.scale(
+                                    scale: 0.8,
+                                    child: Switch(
+                                      thumbIcon: Centre.thumbIcon,
+                                      thumbColor: Centre.thumbColor,
+                                      trackColor: Centre.trackColor,
+                                      trackOutlineColor: Centre.trackOutlineColor,
+
+                                      value: settingsState.appSetting.warmModeToggled,
+                                      onChanged: (bool value) {
+                                        context.read<SettingsBloc>().add(WarmModeToggled());
+                                      },
+                                    ),
+                                  ),
+                                  SizedBox(width: 3.w),
+                                  Text("Toggle warm mode", style: Centre.semiTitle2Text),
+                                ],
+                              ),
+                            ),
                           ),
                           ManageCategoriesSection(formKey: categoriesFormKey),
                           SizedBox(height: 4.h),

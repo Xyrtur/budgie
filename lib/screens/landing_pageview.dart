@@ -1,6 +1,9 @@
+import 'package:budgie/blocs/budget_settings_bloc.dart';
 import 'package:budgie/blocs/cubits.dart';
 import 'package:budgie/blocs/expense_plan_bloc.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/blocs/spending_overview_bloc.dart';
+import 'package:budgie/models/budget_period_models.dart';
 import 'package:budgie/screens/all_expense_planning_page.dart';
 import 'package:budgie/screens/budget_settings.dart';
 import 'package:budgie/screens/settings_page.dart';
@@ -41,11 +44,11 @@ class _LandingPageViewState extends State<LandingPageView> {
         resizeToAvoidBottomInset: false,
         bottomNavigationBar: MediaQuery.of(context).viewInsets.bottom > 0
             ? null
-            : BlocBuilder<WarmModeToggleCubit, bool>(
-                builder: (_, warmModeToggled) {
+            : BlocBuilder<SettingsBloc, SettingsState>(
+                builder: (_, settingsState) {
                   return BottomAppBar(
                     height: 9.9.h,
-                    color: warmModeToggled
+                    color: settingsState.appSetting.warmModeToggled
                         ? Color.lerp(Color.fromARGB(255, 65, 58, 85), Colors.black, 0.35)
                         : Centre.navBarColor,
                     shape: CircularNotchedRectangle(),
@@ -62,7 +65,7 @@ class _LandingPageViewState extends State<LandingPageView> {
                               Icons.auto_graph_sharp,
                               "Overview",
                               pageSelected,
-                              warmModeToggled,
+                              settingsState.appSetting.warmModeToggled,
                             ),
                             navBarBtn(
                               controller,
@@ -70,7 +73,7 @@ class _LandingPageViewState extends State<LandingPageView> {
                               Icons.checklist,
                               "Trip Planning",
                               pageSelected,
-                              warmModeToggled,
+                              settingsState.appSetting.warmModeToggled,
                             ),
                             SizedBox(width: 9.w),
                             navBarBtn(
@@ -79,7 +82,7 @@ class _LandingPageViewState extends State<LandingPageView> {
                               Icons.attach_money,
                               "Set Budget",
                               pageSelected,
-                              warmModeToggled,
+                              settingsState.appSetting.warmModeToggled,
                             ),
                             navBarBtn(
                               controller,
@@ -87,7 +90,7 @@ class _LandingPageViewState extends State<LandingPageView> {
                               Icons.settings,
                               "Settings",
                               pageSelected,
-                              warmModeToggled,
+                              settingsState.appSetting.warmModeToggled,
                             ),
                           ],
                         );
@@ -104,9 +107,9 @@ class _LandingPageViewState extends State<LandingPageView> {
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => MultiBlocProvider(
-                          providers: [BlocProvider.value(value: context.read<WarmModeToggleCubit>())],
+                          providers: [BlocProvider.value(value: context.read<SettingsBloc>())],
                           child: ConditionalWarmFilter(
-                            enabled: context.read<WarmModeToggleCubit>().state,
+                            enabled: context.read<SettingsBloc>().state.appSetting.warmModeToggled,
                             child: ExpensePlanningPage(),
                           ),
                         ),
@@ -121,8 +124,10 @@ class _LandingPageViewState extends State<LandingPageView> {
                       width: 15.w,
                       child: Builder(
                         builder: (_) {
-                          return BlocBuilder<WarmModeToggleCubit, bool>(
-                            builder: (_, warmModeToggled) {
+                          return BlocBuilder<SettingsBloc, SettingsState>(
+                            buildWhen: (previous, current) =>
+                                current is SettingsInitial || current is SettingsTogglesUpdated,
+                            builder: (_, settingsState) {
                               return FloatingActionButton(
                                 shape: const CircleBorder(),
                                 onPressed: () async {
@@ -157,9 +162,7 @@ class _LandingPageViewState extends State<LandingPageView> {
                                                 BlocProvider<IsIncomeToggleCubit>(
                                                   create: (context) => IsIncomeToggleCubit(),
                                                 ),
-                                                BlocProvider<WarmModeToggleCubit>.value(
-                                                  value: context.read<WarmModeToggleCubit>(),
-                                                ),
+                                                BlocProvider<SettingsBloc>.value(value: context.read<SettingsBloc>()),
                                                 BlocProvider<SpendingOverviewBloc>.value(
                                                   value: context.read<SpendingOverviewBloc>(),
                                                 ),
@@ -178,11 +181,13 @@ class _LandingPageViewState extends State<LandingPageView> {
                                         context.read<ExpensePlanBloc>().add(PlanAdd());
                                       }
                                     case PageSelected.BudgetSettings:
-                                    //  TODO:  Save budget to selected planning period
+                                      {
+                                        context.read<BudgetSettingsBloc>().add(BudgetSaveTapped());
+                                      }
                                     case PageSelected.UserSettings:
                                   }
                                 },
-                                backgroundColor: warmModeToggled
+                                backgroundColor: settingsState.appSetting.warmModeToggled
                                     ? Color.lerp(Color.fromARGB(255, 156, 101, 137), Colors.black, 0.35)
                                     : Centre.secondaryColor,
                                 elevation: 5,
@@ -226,20 +231,22 @@ class _LandingPageViewState extends State<LandingPageView> {
               providers: [
                 BlocProvider<LiveBudgetTotalTrackerCubit>(
                   create: (context) {
+                    final periodInfo = (context.read<BudgetSettingsBloc>().state as BudgetPeriodOpened).periodInfo;
                     double startingTotal = 0;
-                    for (double i in [150, 37.25, 5.25]) {
-                      startingTotal += i;
+                    for (FixedCostLimit fixedCost in periodInfo.fixedCostLimits) {
+                      startingTotal += fixedCost.limit / 100;
                     }
-                    for (double i in [0, 0, 0, 0, 0, 0, 0, 0]) {
-                      startingTotal += i;
+                    for (CategoryLimit categoryLimit in periodInfo.categoryLimitCosts) {
+                      startingTotal += categoryLimit.limit / 100;
                     }
                     return LiveBudgetTotalTrackerCubit(startingTotal);
                   },
                 ),
                 BlocProvider<FixedCostFieldKeysCubit>(
                   create: (context) {
+                    final periodInfo = (context.read<BudgetSettingsBloc>().state as BudgetPeriodOpened).periodInfo;
                     List<GlobalKey<FixedFormFieldRowState>> newList = [];
-                    for (int i = 0; i < 3; i++) {
+                    for (int i = 0; i < periodInfo.fixedCostLimits.length; i++) {
                       newList.add(GlobalKey<FixedFormFieldRowState>());
                     }
                     return FixedCostFieldKeysCubit(newList);
@@ -247,26 +254,21 @@ class _LandingPageViewState extends State<LandingPageView> {
                 ),
                 BlocProvider<FixedLabelsAndCostsCubit>(
                   create: (context) {
+                    final periodInfo = (context.read<BudgetSettingsBloc>().state as BudgetPeriodOpened).periodInfo;
                     List<String> newList = [];
-                    newList.addAll(["utilities", "150", "phone", "37.25", "spotify", "5.25"]);
+                    for (FixedCostLimit fixedCost in periodInfo.fixedCostLimits) {
+                      newList.addAll([fixedCost.name, (fixedCost.limit / 100).toStringAsFixed(2)]);
+                    }
 
                     return FixedLabelsAndCostsCubit(newList);
                   },
                 ),
                 BlocProvider<CategoryBoxKeysCubit>(
                   create: (context) {
+                    final periodInfo = (context.read<BudgetSettingsBloc>().state as BudgetPeriodOpened).periodInfo;
                     List<GlobalKey<CategoryBoxState>> newList = [];
-                    final List<String> categories = [
-                      "Groceries",
-                      "Entertainment",
-                      "House",
-                      "Gas",
-                      "Junk Food",
-                      "Ava",
-                      "Category 1",
-                      "Category 2",
-                    ];
-                    for (int i = 0; i < categories.length; i++) {
+
+                    for (int i = 0; i < periodInfo.categoryLimitCosts.length; i++) {
                       newList.add(GlobalKey<CategoryBoxState>());
                     }
                     return CategoryBoxKeysCubit(newList);
@@ -274,20 +276,10 @@ class _LandingPageViewState extends State<LandingPageView> {
                 ),
                 BlocProvider<CategoryBoxTextsCubit>(
                   create: (context) {
-                    final List<String> categories = [
-                      "Groceries",
-                      "Entertainment",
-                      "House",
-                      "Gas",
-                      "Junk Food",
-                      "Ava",
-                      "Category 1",
-                      "Category 2",
-                    ];
-
+                    final periodInfo = (context.read<BudgetSettingsBloc>().state as BudgetPeriodOpened).periodInfo;
                     Map<String, String> newMap = {};
-                    for (int i = 0; i < categories.length; i++) {
-                      newMap[categories[i]] = "";
+                    for (CategoryLimit categoryLimit in periodInfo.categoryLimitCosts) {
+                      newMap[categoryLimit.name] = (categoryLimit.limit / 100).toStringAsFixed(2);
                     }
                     return CategoryBoxTextsCubit(newMap);
                   },

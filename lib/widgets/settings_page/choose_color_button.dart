@@ -1,22 +1,24 @@
 import 'package:aligned_dialog/aligned_dialog.dart';
 import 'package:budgie/blocs/cubits.dart';
 import 'package:budgie/blocs/expense_plan_bloc.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/repository.dart';
 import 'package:budgie/widgets/dialogs/choose_color_dialog.dart';
+import 'package:drift/drift.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
 
 class ChooseColorBtn extends StatelessWidget {
-  final String? categoryName;
+  final int? categoryId;
   final bool? editingEntryColors;
   final int? planId;
   final int? entryId;
   final bool inExpensePlansPage;
   const ChooseColorBtn({
     super.key,
-    required this.categoryName,
+    this.categoryId,
     this.inExpensePlansPage = false,
     this.editingEntryColors,
     this.planId,
@@ -42,16 +44,28 @@ class ChooseColorBtn extends StatelessWidget {
                           return MultiBlocProvider(
                             providers: [
                               BlocProvider<ChooseColorCubit>.value(value: context.read<ChooseColorCubit>()),
-                              BlocProvider<WarmModeToggleCubit>.value(value: context.read<WarmModeToggleCubit>()),
+                              BlocProvider<SettingsBloc>.value(value: context.read<SettingsBloc>()),
                             ],
                             child: ChooseColorDialog(colorsToChooseFrom: Centre.colors, inSettingsPage: true),
                           );
                         },
                       ).then((_) {
-                        // if (context.read<ChooseColorCubit>().state.isNotEmpty) {
-                        //   // TODO: update category color in db
-                        //   print(categoryName);
-                        // }
+                        if (!context.mounted) return;
+
+                        if (context.read<ChooseColorCubit>().state.isNotEmpty) {
+                          // If editing category colors, send to settings bloc
+                          // If for a category that will be added, do nothing because adding a category checks CHooseColorCubit directly
+                          if (categoryId != null) {
+                            context.read<SettingsBloc>().add(
+                              AddEditCategory(
+                                category: CategoriesCompanion(
+                                  id: Value(categoryId!),
+                                  color: Value(context.read<ChooseColorCubit>().state.first),
+                                ),
+                              ),
+                            );
+                          }
+                        }
                       });
                     },
                     child: Container(
@@ -89,7 +103,7 @@ class ChooseColorBtn extends StatelessWidget {
                         builder: (_) => MultiBlocProvider(
                           providers: [
                             BlocProvider<ChooseColorCubit>.value(value: context.read<ChooseColorCubit>()),
-                            BlocProvider<WarmModeToggleCubit>.value(value: context.read<WarmModeToggleCubit>()),
+                            BlocProvider<SettingsBloc>.value(value: context.read<SettingsBloc>()),
                           ],
                           child: ChooseColorDialog(colorsToChooseFrom: colorsToChooseFrom, inSettingsPage: false),
                         ),

@@ -1,5 +1,7 @@
+import 'package:budgie/blocs/budget_settings_bloc.dart';
 import 'package:budgie/blocs/cubits.dart';
 import 'package:budgie/blocs/expense_plan_bloc.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/repository.dart';
@@ -13,7 +15,6 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
   final repository = BudgieDatabase();
-  await repository.initializeSettings();
 
   runApp(BudgieApp(repository: repository));
 }
@@ -47,8 +48,8 @@ class BudgieApp extends StatelessWidget {
                     BlocProvider<FABIconCubit>(create: (context) => FABIconCubit()),
                     BlocProvider<SpendingOverviewBloc>(create: (context) => SpendingOverviewBloc(db: repository)),
                     BlocProvider<ExpensePlanBloc>(create: (context) => ExpensePlanBloc(db: repository)),
-                    BlocProvider<WarmModeToggleCubit>(create: (context) => WarmModeToggleCubit()),
-                    BlocProvider<TempTripRecordsCubit>(create: (context) => TempTripRecordsCubit()),
+                    BlocProvider<BudgetSettingsBloc>(create: (context) => BudgetSettingsBloc(db: repository)),
+                    BlocProvider<SettingsBloc>(create: (context) => SettingsBloc(db: repository)),
                   ],
 
                   child: const LandingPageView(),

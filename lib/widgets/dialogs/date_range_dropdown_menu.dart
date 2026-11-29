@@ -1,13 +1,18 @@
 import 'package:aligned_dialog/aligned_dialog.dart';
-import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/budget_settings_bloc.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
+import 'package:budgie/utils/repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 class DateRangeDropDownMenu extends StatefulWidget {
-  const DateRangeDropDownMenu({super.key});
+  final BudgetPeriod initialDateSelected;
+  final List<BudgetPeriod> availablePeriods;
+  const DateRangeDropDownMenu({super.key, required this.initialDateSelected, required this.availablePeriods});
 
   @override
   State<DateRangeDropDownMenu> createState() => _DateRangeDropDownMenuState();
@@ -16,12 +21,17 @@ class DateRangeDropDownMenu extends StatefulWidget {
 class _DateRangeDropDownMenuState extends State<DateRangeDropDownMenu> with SingleTickerProviderStateMixin {
   late AnimationController controller;
   late Animation<double> heightAnimation;
-  String selectedRole = "Jan 2024 - Current";
-  final List<String> options = ["Jan 2024 - Current", "Jan 2023 - Dec 2023", "Jan 2022 - Dec 2022"];
+  late BudgetPeriod selectedPeriod;
+  late List<BudgetPeriod> options;
+  final DateFormat formatter = DateFormat('MMM yyyy');
 
   @override
   void initState() {
     super.initState();
+    selectedPeriod = widget.initialDateSelected;
+
+    options = widget.availablePeriods;
+
     controller = AnimationController(duration: const Duration(milliseconds: 150), vsync: this);
     heightAnimation = CurvedAnimation(parent: controller, curve: Curves.easeInOut);
   }
@@ -66,7 +76,7 @@ class _DateRangeDropDownMenuState extends State<DateRangeDropDownMenu> with Sing
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: ConditionalWarmFilter(
-                        enabled: context.read<WarmModeToggleCubit>().state,
+                        enabled: context.read<SettingsBloc>().state.appSetting.warmModeToggled,
                         child: Container(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(8),
@@ -86,15 +96,20 @@ class _DateRangeDropDownMenuState extends State<DateRangeDropDownMenu> with Sing
                               return GestureDetector(
                                 onTap: () {
                                   setState(() {
-                                    selectedRole = item;
-                                    //TODO: reload all values for FixedCostFieldKeysCubit, LiveBudgetTotalTrackerCubit, FixedLabelsAndCostsCubit, CategoryBoxKeysCubit, CategoryBoxTextsCubit
+                                    selectedPeriod = item;
+                                    context.read<BudgetSettingsBloc>().add(
+                                      DateRangeChanged(periodId: selectedPeriod.id),
+                                    );
                                   });
                                   controller.reset();
                                   Navigator.pop(context);
                                 },
                                 child: Container(
                                   padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 1.5.h),
-                                  child: Text(item, style: Centre.semiTitle2Text),
+                                  child: Text(
+                                    "${formatter.format(selectedPeriod.startDate)} - ${selectedPeriod.endDate == null ? "Current" : formatter.format(selectedPeriod.endDate!)}",
+                                    style: Centre.semiTitle2Text,
+                                  ),
                                 ),
                               );
                             }).toList(),
@@ -113,7 +128,10 @@ class _DateRangeDropDownMenuState extends State<DateRangeDropDownMenu> with Sing
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(selectedRole, style: Centre.semiTitle2Text),
+                  Text(
+                    "${formatter.format(selectedPeriod.startDate)} - ${selectedPeriod.endDate == null ? "Current" : formatter.format(selectedPeriod.endDate!)}",
+                    style: Centre.semiTitle2Text,
+                  ),
                   SizedBox(width: 4.w),
                   RotationTransition(
                     turns: Tween(begin: 0.0, end: 0.5).animate(heightAnimation),

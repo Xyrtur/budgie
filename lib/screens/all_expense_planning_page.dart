@@ -1,5 +1,5 @@
-import 'package:budgie/blocs/cubits.dart';
 import 'package:budgie/blocs/expense_plan_bloc.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/screens/expense_planning_page.dart';
 import 'package:budgie/utils/centre.dart';
@@ -16,10 +16,11 @@ class AllExpensePlanningPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<WarmModeToggleCubit, bool>(
-      builder: (_, warmModeToggled) {
+    return BlocBuilder<SettingsBloc, SettingsState>(
+      buildWhen: (previous, current) => current is SettingsInitial || current is SettingsTogglesUpdated,
+      builder: (_, settingsState) {
         return ConditionalWarmFilter(
-          enabled: warmModeToggled,
+          enabled: settingsState.appSetting.warmModeToggled,
           child: SafeArea(
             bottom: false,
 
@@ -33,9 +34,12 @@ class AllExpensePlanningPage extends StatelessWidget {
                         builder: (_) => MultiBlocProvider(
                           providers: [
                             BlocProvider.value(value: context.read<ExpensePlanBloc>()),
-                            BlocProvider.value(value: context.read<WarmModeToggleCubit>()),
+                            BlocProvider.value(value: context.read<SettingsBloc>()),
                           ],
-                          child: ConditionalWarmFilter(enabled: context.read<WarmModeToggleCubit>().state, child: ExpensePlanningPage()),
+                          child: ConditionalWarmFilter(
+                            enabled: context.read<SettingsBloc>().state.appSetting.warmModeToggled,
+                            child: ExpensePlanningPage(),
+                          ),
                         ),
                       ),
                     );
@@ -92,7 +96,14 @@ class AllExpensePlanningPage extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(8),
 
                                     // Outer depth
-                                    boxShadow: [BoxShadow(color: Centre.shadowbgColor, offset: Offset(0, 2), blurRadius: 6, spreadRadius: 0)],
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Centre.shadowbgColor,
+                                        offset: Offset(0, 2),
+                                        blurRadius: 6,
+                                        spreadRadius: 0,
+                                      ),
+                                    ],
                                   ),
 
                                   child: InkWell(

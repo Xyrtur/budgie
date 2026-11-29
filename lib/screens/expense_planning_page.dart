@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:budgie/blocs/cubits.dart';
 import 'package:budgie/blocs/expense_plan_bloc.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/datetime_ext.dart';
 import 'package:budgie/utils/repository.dart';
@@ -89,7 +90,7 @@ class ExpensePlanningPage extends StatelessWidget {
                                               create: (context) =>
                                                   DatesSelectedCubit(dates: [state.plan.startDate, state.plan.endDate]),
                                             ),
-                                            BlocProvider.value(value: context.read<WarmModeToggleCubit>()),
+                                            BlocProvider.value(value: context.read<SettingsBloc>()),
                                           ],
                                           child: EditPlanEntryDialog.titleInfo(
                                             title: state.plan.name,
@@ -158,7 +159,7 @@ class ExpensePlanningPage extends StatelessWidget {
                                                 context: context,
                                                 builder: (_) {
                                                   return BlocProvider.value(
-                                                    value: context.read<WarmModeToggleCubit>(),
+                                                    value: context.read<SettingsBloc>(),
                                                     child: EditPlanEntryDialog.entry(
                                                       record: state.plan.planEntries[index],
                                                     ),
@@ -172,7 +173,6 @@ class ExpensePlanningPage extends StatelessWidget {
                                                 create: (context) =>
                                                     ChooseColorCubit(state.plan.planEntries[index].colors),
                                                 child: ChooseColorBtn(
-                                                  categoryName: null,
                                                   inExpensePlansPage: true,
                                                   editingEntryColors: false,
                                                   planId: state.plan.planId,
@@ -219,7 +219,7 @@ class ExpensePlanningPage extends StatelessWidget {
                                                         ),
                                                       ),
 
-                                                      BlocProvider.value(value: context.read<WarmModeToggleCubit>()),
+                                                      BlocProvider.value(value: context.read<SettingsBloc>()),
                                                     ],
                                                     child: EditPlanEntryDialog.entry(
                                                       record: state.plan.planEntries[index],
@@ -264,7 +264,7 @@ class ExpensePlanningPage extends StatelessWidget {
                                                 context: context,
                                                 builder: (_) {
                                                   return BlocProvider.value(
-                                                    value: context.read<WarmModeToggleCubit>(),
+                                                    value: context.read<SettingsBloc>(),
                                                     child: EditPlanEntryDialog.entry(
                                                       record: state.plan.planEntries[index],
                                                     ),

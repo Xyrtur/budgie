@@ -1,81 +1,149 @@
-import 'dart:math';
 import 'dart:ui';
 
+import 'package:budgie/blocs/budget_settings_bloc.dart';
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/custom_delayed_drag_listener.dart';
+import 'package:budgie/utils/repository.dart';
+import 'package:budgie/widgets/dialogs/delete_confirmation_dialogs.dart';
 import 'package:budgie/widgets/icon_button.dart';
 import 'package:budgie/widgets/settings_page/category_textfields.dart';
 import 'package:budgie/widgets/settings_page/choose_color_button.dart';
+import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
 
 class ManageCategoriesSection extends StatefulWidget {
+  //TODO: maybe revert to stateless widget if possible
   final GlobalKey<FormState> formKey;
-  ManageCategoriesSection({super.key, required this.formKey});
+  const ManageCategoriesSection({super.key, required this.formKey});
 
   @override
   State<ManageCategoriesSection> createState() => _ManageCategoriesSectionState();
 }
 
 class _ManageCategoriesSectionState extends State<ManageCategoriesSection> {
-  final Map<String, int> expenseCategories = {
-    "Entertainment": Centre.colors[Random().nextInt(54)].toARGB32(),
-    "Grocery": Centre.colors[Random().nextInt(54)].toARGB32(),
-    "Gas": Centre.colors[Random().nextInt(54)].toARGB32(),
-    "Ava - Cat Supplies": Centre.colors[Random().nextInt(54)].toARGB32(),
-    "Other": Colors.transparent.toARGB32(),
-  };
-  final Map<String, int> incomeCategories = {
-    "Income": Centre.colors[Random().nextInt(54)].toARGB32(),
-    "Extra job": Centre.colors[Random().nextInt(54)].toARGB32(),
-    "Other": Colors.transparent.toARGB32(),
-  };
-  List<MapEntry<String, int>> expenseCategoriesList = [];
-  List<MapEntry<String, int>> incomeCategoriesList = [];
-
-  @override
-  void initState() {
-    super.initState();
-    expenseCategoriesList = expenseCategories.entries.toList();
-    incomeCategoriesList = incomeCategories.entries.toList();
-  }
-
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<SettingsEditingTextCubit, String>(
-      builder: (_, editingName) {
-        return Form(
-          key: widget.formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text("Manage Categories", style: Centre.semiTitleText),
-              SizedBox(height: 0.5.h),
-              Divider(),
-              SizedBox(height: 1.h),
-              Text("Expense Categories", style: Centre.semiTitle2Text),
-              SizedBox(height: 1.h),
-              ReorderableList(
-                categories: expenseCategories,
-                categoriesList: expenseCategoriesList,
-                editingName: editingName,
-                formKey: widget.formKey,
+    return BlocConsumer<SettingsBloc, SettingsState>(
+      listener: (context, state) {
+        if (state is SettingsCategoriesUpdated) {
+          context.read<BudgetSettingsBloc>().add(CategoriesUpdated());
+        }
+      },
+      buildWhen: (previous, current) => current is SettingsInitial || current is SettingsCategoriesUpdated,
+      builder: (_, settingsState) {
+        // Sort the categories
+        List<Category> expenseCategories = [];
+        List<Category> incomeCategories = [];
+        List<Category> archivedCategories = [];
+        for (final Category category in settingsState.categories) {
+          if (category.isArchived) {
+            archivedCategories.add(category);
+          } else if (category.isExpense) {
+            incomeCategories.add(category);
+          } else {
+            expenseCategories.add(category);
+          }
+        }
+
+        return BlocBuilder<SettingsEditingTextCubit, String>(
+          builder: (_, editingName) {
+            return Form(
+              key: widget.formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text("Manage Categories", style: Centre.semiTitleText),
+                  SizedBox(height: 0.5.h),
+                  Divider(),
+                  SizedBox(height: 1.h),
+                  Text("Expense Categories", style: Centre.semiTitle2Text),
+                  SizedBox(height: 1.h),
+                  ReorderableList(
+                    categories: expenseCategories,
+                    isExpense: true,
+                    editingName: editingName,
+                    formKey: widget.formKey,
+                    positionAddTextField: expenseCategories.isEmpty ? 0 : expenseCategories.last.position + 1,
+                  ),
+
+                  SizedBox(height: 2.h),
+                  Text("Income Categories", style: Centre.semiTitle2Text),
+                  SizedBox(height: 1.h),
+                  ReorderableList(
+                    categories: incomeCategories,
+                    editingName: editingName,
+                    isExpense: false,
+                    formKey: widget.formKey,
+                    positionAddTextField: incomeCategories.isEmpty
+                        ? (expenseCategories.isEmpty ? 0 : expenseCategories.last.position + 1)
+                        : incomeCategories.last.position + 1,
+                  ),
+
+                  SizedBox(height: 2.h),
+                  Text("Archived Categories", style: Centre.semiTitle2Text),
+                  SizedBox(height: 1.h),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ListView.builder(
+                        itemCount: archivedCategories.length,
+                        physics: NeverScrollableScrollPhysics(),
+                        shrinkWrap: true,
+                        itemBuilder: (context, index) {
+                          final category = archivedCategories[index];
+                          return Padding(
+                            padding: EdgeInsets.symmetric(vertical: 0.6.h, horizontal: 4.w),
+                            child: Row(
+                              children: [
+                                Expanded(child: Text(category.name, style: Centre.listText)),
+
+                                Container(height: 3, width: 3, color: Color(category.color)),
+
+                                SizedBox(width: 3.w),
+                                CustomIconButton(
+                                  onTap: () {
+                                    context.read<SettingsBloc>().add(
+                                      AddEditCategory(
+                                        category: CategoriesCompanion(id: Value(category.id), isArchived: Value(false)),
+                                      ),
+                                    );
+                                  },
+                                  child: Icon(Icons.unarchive_outlined, size: 5.w, color: Centre.primaryColor),
+                                ),
+                                CustomIconButton(
+                                  onTap: () {
+                                    // Confirm the decision in a dialog
+                                    showDialog(
+                                      context: context,
+                                      builder: (_) {
+                                        return BlocProvider.value(
+                                          value: context.read<SettingsBloc>(),
+                                          child: DeleteCategoryDialog(
+                                            categoryName: category.name,
+                                            categoryId: category.id,
+                                            isExpense: category.isExpense,
+                                          ),
+                                        );
+                                      },
+                                    );
+                                  },
+                                  child: Icon(Icons.delete, size: 5.w, color: Centre.primaryColor),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
               ),
-
-              SizedBox(height: 2.h),
-              Text("Income Categories", style: Centre.semiTitle2Text),
-              SizedBox(height: 1.h),
-              ReorderableList(categories: incomeCategories, categoriesList: incomeCategoriesList, editingName: editingName, formKey: widget.formKey),
-
-              SizedBox(height: 2.h),
-              Text("Archived Categories", style: Centre.semiTitle2Text),
-              SizedBox(height: 1.h),
-              // TODO: show list of archived categories, no option to edit color or name, only option to delete permanently
-              // On delete: put transactions into Other category, reassign categoryId
-            ],
-          ),
+            );
+          },
         );
       },
     );
@@ -83,11 +151,22 @@ class _ManageCategoriesSectionState extends State<ManageCategoriesSection> {
 }
 
 class ReorderableList extends StatelessWidget {
-  final Map<String, int> categories;
-  final List<MapEntry<String, int>> categoriesList;
+  final List<Category> categories;
+  final bool isExpense;
   final String editingName;
   final GlobalKey<FormState> formKey;
-  const ReorderableList({super.key, required this.categories, required this.categoriesList, required this.editingName, required this.formKey});
+  final int positionAddTextField;
+  ReorderableList({
+    super.key,
+    required this.categories,
+    required this.editingName,
+    required this.formKey,
+    required this.positionAddTextField,
+    required this.isExpense,
+  });
+
+  // Defined inside of CategoryTextField
+  late TextEditingController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +175,7 @@ class ReorderableList extends StatelessWidget {
       children: [
         ReorderableListView.builder(
           scrollDirection: Axis.vertical,
-          itemCount: categoriesList.length,
+          itemCount: categories.length,
           physics: NeverScrollableScrollPhysics(),
           shrinkWrap: true,
           onReorderStart: (_) {
@@ -122,12 +201,12 @@ class ReorderableList extends StatelessWidget {
             );
           },
           itemBuilder: (context, index) {
-            final category = categoriesList[index];
+            final category = categories[index];
             return CustomDelayedDragStartListener(
               index: index,
               key: ValueKey(category),
               child: BlocProvider<ChooseColorCubit>(
-                create: (context) => ChooseColorCubit([category.value]),
+                create: (context) => ChooseColorCubit([category.color]),
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 0.6.h, horizontal: 4.w),
                   child: Row(
@@ -135,38 +214,56 @@ class ReorderableList extends StatelessWidget {
                       Icon(Icons.drag_handle, size: 4.w, color: Centre.offWhite),
                       SizedBox(width: 4.w),
 
-                      if (editingName != category.key)
+                      if (editingName != category.name)
                         Expanded(
                           child: GestureDetector(
                             onTap: () {
                               if (formKey.currentState!.validate()) {
-                                context.read<SettingsEditingTextCubit>().editing(name: category.key);
+                                context.read<SettingsEditingTextCubit>().editing(name: category.name);
                               }
                             },
-                            child: Text(category.key, style: Centre.listText),
+                            child: Text(category.name, style: Centre.listText),
                           ),
                         )
                       else ...[
-                        CategoryTextField(existingCategories: categories.keys.toList()..remove(category.key), previousText: category.key),
+                        CategoryTextField(
+                          existingCategories: categories.map((item) => item.name).toList()..remove(category.name),
+                          previousText: category.name,
+                          controller: controller,
+                        ),
                         Spacer(),
                       ],
-                      ChooseColorBtn(categoryName: category.key),
+                      ChooseColorBtn(categoryId: category.id),
 
                       SizedBox(width: 3.w),
-                      category.key == "Other" || category.key == "Income"
+                      category.name == (isExpense ? "Other Expenses" : "Other Incomes")
                           ? SizedBox(width: 9.5.w)
-                          : editingName == category.key
+                          : editingName == category.name
                           ? CustomIconButton(
                               onTap: () {
                                 if (formKey.currentState!.validate()) {
                                   context.read<SettingsEditingTextCubit>().editing(name: "");
+                                  context.read<SettingsBloc>().add(
+                                    AddEditCategory(
+                                      category: CategoriesCompanion(
+                                        id: Value(category.id),
+                                        name: Value(controller.text),
+                                      ),
+                                    ),
+                                  );
                                 }
                               },
                               child: Icon(Icons.check, size: 5.w, color: Centre.primaryColor),
                             )
                           : CustomIconButton(
-                              onTap: () {},
-                              child: Icon(Icons.delete, size: 5.w, color: Centre.primaryColor),
+                              onTap: () {
+                                context.read<SettingsBloc>().add(
+                                  AddEditCategory(
+                                    category: CategoriesCompanion(id: Value(category.id), isArchived: Value(true)),
+                                  ),
+                                );
+                              },
+                              child: Icon(Icons.archive_outlined, size: 5.w, color: Centre.primaryColor),
                             ),
                     ],
                   ),
@@ -175,17 +272,18 @@ class ReorderableList extends StatelessWidget {
             );
           },
           onReorderItem: (oldIndex, newIndex) {
-            // TODO:do when implement db + bloc
-            final movedItem = categoriesList.removeAt(oldIndex);
-            categoriesList.insert(newIndex, movedItem);
+            final movedItem = categories.removeAt(oldIndex);
+            categories.insert(newIndex, movedItem);
+            context.read<SettingsBloc>().add(CategoriesReorder(reorderedList: categories));
           },
         ),
 
         SizedBox(height: 0.6.h),
 
-        BlocProvider<ChooseColorSettingsCubit>(
-          create: (_) => ChooseColorSettingsCubit([]),
-          child: AddCategoryTextField(existingCategories: categories.keys.toList()),
+        AddCategoryTextField(
+          existingCategories: context.read<SettingsBloc>().categories.map((item) => item.name).toList(),
+          positionToInsert: positionAddTextField,
+          isExpense: isExpense,
         ),
       ],
     );

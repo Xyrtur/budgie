@@ -1,4 +1,4 @@
-import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/widgets/dialogs/multi_year_picker_dialog.dart';
@@ -46,7 +46,7 @@ class _YearMultiSelectAreaState extends State<YearMultiSelectArea> {
                 builder: (_) => MultiBlocProvider(
                   providers: [
                     BlocProvider.value(value: context.read<SpendingOverviewBloc>()),
-                    BlocProvider.value(value: context.read<WarmModeToggleCubit>()),
+                    BlocProvider.value(value: context.read<SettingsBloc>()),
                   ],
                   child: MultiYearPickerDialog(
                     startYear: 2025,

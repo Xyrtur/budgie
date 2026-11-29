@@ -1,10 +1,12 @@
 /*  Set limits for each budget category, as well as any fixed costs
 */
-import 'dart:math';
-
+import 'package:budgie/blocs/budget_settings_bloc.dart';
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
+import 'package:budgie/models/budget_period_models.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
+import 'package:budgie/utils/repository.dart';
 import 'package:budgie/widgets/budget_planning/category_box.dart';
 import 'package:budgie/widgets/budget_planning/fixed_formfield_row.dart';
 import 'package:budgie/widgets/dialogs/date_range_dropdown_menu.dart';
@@ -14,25 +16,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
 
 class BudgetPlanningPage extends StatelessWidget {
-  BudgetPlanningPage({super.key});
-
-  final List<String> categories = [
-    "Groceries",
-    "Entertainment",
-    "House",
-    "Gas",
-    "Junk Food",
-    "Ava",
-    "Category 1",
-    "Category 2",
-  ];
+  const BudgetPlanningPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<WarmModeToggleCubit, bool>(
-      builder: (_, warmModeToggled) {
+    late BudgetPeriod periodInfo;
+    return BlocBuilder<SettingsBloc, SettingsState>(
+      buildWhen: (previous, current) => current is SettingsInitial || current is SettingsTogglesUpdated,
+      builder: (_, settingsState) {
         return ConditionalWarmFilter(
-          enabled: warmModeToggled,
+          enabled: settingsState.appSetting.warmModeToggled,
           child: SafeArea(
             bottom: false,
             child: Scaffold(
@@ -49,7 +42,15 @@ class BudgetPlanningPage extends StatelessWidget {
                       child: Divider(),
                     ),
 
-                    DateRangeDropDownMenu(),
+                    BlocBuilder<BudgetSettingsBloc, BudgetSettingsState>(
+                      buildWhen: (previous, current) => current is BudgetPeriodOpened,
+                      builder: (_, budgetPeriodState) {
+                        return DateRangeDropDownMenu(
+                          initialDateSelected: (budgetPeriodState as BudgetPeriodOpened).periodInfo.info,
+                          availablePeriods: budgetPeriodState.availablePeriods,
+                        );
+                      },
+                    ),
 
                     SizedBox(height: 2.h),
                     Align(
@@ -117,25 +118,85 @@ class BudgetPlanningPage extends StatelessWidget {
 
                     Text("Category Limits", style: Centre.titleText),
                     SizedBox(height: 3.h),
-                    BlocBuilder<CategoryBoxKeysCubit, List<GlobalKey<CategoryBoxState>>>(
-                      builder: (_, categoryBoxKeys) {
-                        return BlocBuilder<CategoryBoxTextsCubit, Map<String, String>>(
-                          builder: (_, categoryBoxTexts) {
-                            return Wrap(
-                              alignment: WrapAlignment.center,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 3.w,
-                              runSpacing: 5.h,
-                              children: [
-                                for (int i = 0; i < categories.length; i++)
-                                  CategoryBox(
-                                    textFieldKey: categoryBoxKeys[i],
-                                    initialText: categoryBoxTexts[categories[i]]!,
-                                    categoryName: categories[i],
-                                    categoryColor: Centre.colors[Random().nextInt(18)],
-                                    categoryIndex: i,
-                                  ),
-                              ],
+                    BlocConsumer<BudgetSettingsBloc, BudgetSettingsState>(
+                      listener: (context, state) {
+                        if (state is BudgetPeriodOpened) {
+                          periodInfo = state.periodInfo.info;
+                        }
+                        if (state is BudgetPeriodSaving) {
+                          List<FixedCostLimit> newFixedCosts = [];
+                          List<CategoryLimit> newCategoryLimits = [];
+
+                          List<GlobalKey<FixedFormFieldRowState>> fixedRowKeys = context
+                              .read<FixedCostFieldKeysCubit>()
+                              .state;
+                          List<GlobalKey<CategoryBoxState>> categoryBoxKeys = context
+                              .read<CategoryBoxKeysCubit>()
+                              .state;
+
+                          for (final key in fixedRowKeys) {
+                            if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(key.currentState!.costController.text)) {
+                              //TODO: send a toast
+                            } else {
+                              newFixedCosts.add(
+                                FixedCostLimit(
+                                  name: key.currentState!.labelController.text,
+                                  limit: (double.parse(key.currentState!.costController.text) * 100).round(),
+                                ),
+                              );
+                            }
+                          }
+
+                          for (final key in categoryBoxKeys) {
+                            if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(key.currentState!.controller.text)) {
+                              //TODO: send a toast
+                            } else {
+                              final categoryInfo = key.currentState!.widget.categoryLimitInfo;
+                              newCategoryLimits.add(
+                                CategoryLimit(
+                                  categoryBudgetLimitId: categoryInfo.categoryBudgetLimitId,
+                                  name: categoryInfo.name,
+                                  color: categoryInfo.color,
+                                  limit: (double.parse(key.currentState!.controller.text) * 100).round(),
+                                  isArchived: categoryInfo.isArchived,
+                                ),
+                              );
+                            }
+                          }
+
+                          context.read<BudgetSettingsBloc>().add(
+                            BudgetInfoActualSave(
+                              BudgetPeriodInfo(
+                                info: periodInfo,
+                                fixedCostLimits: newFixedCosts,
+                                categoryLimitCosts: newCategoryLimits,
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                      buildWhen: (previous, current) => current is BudgetPeriodOpened,
+                      builder: (_, budgetSettingsState) {
+                        return BlocBuilder<CategoryBoxKeysCubit, List<GlobalKey<CategoryBoxState>>>(
+                          builder: (_, categoryBoxKeys) {
+                            return BlocBuilder<CategoryBoxTextsCubit, Map<String, String>>(
+                              builder: (_, categoryBoxTexts) {
+                                final periodInfo = (budgetSettingsState as BudgetPeriodOpened).periodInfo;
+
+                                return Wrap(
+                                  alignment: WrapAlignment.center,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 3.w,
+                                  runSpacing: 5.h,
+                                  children: [
+                                    for (int i = 0; i < periodInfo.categoryLimitCosts.length; i++)
+                                      CategoryBox(
+                                        textFieldKey: categoryBoxKeys[i],
+                                        categoryLimitInfo: periodInfo.categoryLimitCosts[i],
+                                      ),
+                                  ],
+                                );
+                              },
                             );
                           },
                         );

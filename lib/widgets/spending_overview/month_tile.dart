@@ -1,4 +1,4 @@
-import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/models/transaction_models.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/screens/monthly_spending_overview.dart';
@@ -41,7 +41,7 @@ class MonthTile extends StatelessWidget {
             await Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => ConditionalWarmFilter(
-                  enabled: context.read<WarmModeToggleCubit>().state,
+                  enabled: context.read<SettingsBloc>().state.appSetting.warmModeToggled,
                   child: MonthlySpendingOverview(monthInfo: monthInfo, perDollarWidth: perDollarWidth),
                 ),
               ),

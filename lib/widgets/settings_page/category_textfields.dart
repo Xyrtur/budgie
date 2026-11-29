@@ -1,7 +1,10 @@
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/utils/centre.dart';
+import 'package:budgie/utils/repository.dart';
 import 'package:budgie/widgets/icon_button.dart';
 import 'package:budgie/widgets/settings_page/choose_color_button.dart';
+import 'package:drift/drift.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
@@ -9,20 +12,27 @@ import 'package:sizer/sizer.dart';
 class CategoryTextField extends StatefulWidget {
   final List<String> existingCategories;
   final String previousText;
-  const CategoryTextField({super.key, required this.previousText, required this.existingCategories});
+  TextEditingController controller;
+
+  CategoryTextField({
+    super.key,
+    required this.previousText,
+    required this.existingCategories,
+    required this.controller,
+  });
 
   @override
   State<CategoryTextField> createState() => _CategoryTextFieldState();
 }
 
 class _CategoryTextFieldState extends State<CategoryTextField> {
-  final TextEditingController controller = TextEditingController();
   final focusNode = FocusNode();
 
   @override
   void initState() {
     super.initState();
-    controller.text = widget.previousText;
+    widget.controller = TextEditingController();
+    widget.controller.text = widget.previousText;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       focusNode.requestFocus();
@@ -32,7 +42,7 @@ class _CategoryTextFieldState extends State<CategoryTextField> {
   @override
   void dispose() {
     focusNode.dispose();
-    controller.dispose();
+    widget.controller.dispose();
     super.dispose();
   }
 
@@ -41,7 +51,7 @@ class _CategoryTextFieldState extends State<CategoryTextField> {
     return SizedBox(
       width: 50.w,
       child: TextFormField(
-        controller: controller,
+        controller: widget.controller,
         focusNode: focusNode,
 
         autovalidateMode: AutovalidateMode.onUnfocus,
@@ -71,7 +81,14 @@ class _CategoryTextFieldState extends State<CategoryTextField> {
 
 class AddCategoryTextField extends StatefulWidget {
   final List<String> existingCategories;
-  const AddCategoryTextField({super.key, required this.existingCategories});
+  final bool isExpense;
+  final int positionToInsert;
+  const AddCategoryTextField({
+    super.key,
+    required this.existingCategories,
+    required this.positionToInsert,
+    required this.isExpense,
+  });
 
   @override
   State<AddCategoryTextField> createState() => _AddCategoryTextFieldState();
@@ -124,12 +141,23 @@ class _AddCategoryTextFieldState extends State<AddCategoryTextField> {
           ),
           Spacer(),
 
-          ChooseColorBtn(categoryName: null),
+          ChooseColorBtn(),
           SizedBox(width: 3.w),
           CustomIconButton(
             onTap: () {
               if (formKey.currentState!.validate()) {
-                // Add category with controller.text, context.read<SettingsAddColorCubit>().state!,
+                context.read<SettingsBloc>().add(
+                  AddEditCategory(
+                    category: CategoriesCompanion(
+                      name: Value(controller.text),
+                      color: Value(context.read<ChooseColorCubit>().state.first),
+                      position: Value(widget.positionToInsert),
+                      isExpense: Value(widget.isExpense),
+                      isArchived: Value(false),
+                    ),
+                  ),
+                );
+
                 controller.clear();
                 context.read<ChooseColorCubit>().selectColor(
                   color: Colors.transparent.toARGB32(),

@@ -1,4 +1,5 @@
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/widgets/spending_overview/toggle_graphview_button.dart';
@@ -45,7 +46,7 @@ class SpendingListviewHeader extends StatelessWidget {
 
                       MultiBlocProvider(
                         providers: [
-                          BlocProvider<WarmModeToggleCubit>.value(value: context.read<WarmModeToggleCubit>()),
+                          BlocProvider<SettingsBloc>.value(value: context.read<SettingsBloc>()),
                           BlocProvider<SpendingOverviewBloc>.value(value: context.read<SpendingOverviewBloc>()),
                         ],
                         child: YearPickerMenu(

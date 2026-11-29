@@ -1,4 +1,5 @@
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
@@ -43,12 +44,12 @@ class _MultiYearPickerDialogState extends State<MultiYearPickerDialog> {
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(20))),
         backgroundColor: Centre.dialogBgColor,
         elevation: 0,
-        content: BlocBuilder<WarmModeToggleCubit, bool>(
-          builder: (_, warmModeToggled) {
+        content: BlocBuilder<SettingsBloc, SettingsState>(
+          builder: (_, settingsState) {
             return ClipRRect(
               borderRadius: BorderRadius.circular(20),
               child: ConditionalWarmFilter(
-                enabled: warmModeToggled,
+                enabled: settingsState.appSetting.warmModeToggled,
                 child: Material(
                   color: Centre.dialogBgColor,
                   borderRadius: BorderRadius.all(Radius.circular(20)),

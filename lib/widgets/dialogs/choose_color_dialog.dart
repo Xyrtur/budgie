@@ -1,4 +1,5 @@
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:flutter/material.dart';
@@ -39,12 +40,12 @@ class ChooseColorDialog extends StatelessWidget {
       );
     }
 
-    return BlocBuilder<WarmModeToggleCubit, bool>(
-      builder: (_, warmModeToggled) {
+    return BlocBuilder<SettingsBloc, SettingsState>(
+      builder: (_, settingsState) {
         return ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: ConditionalWarmFilter(
-            enabled: warmModeToggled,
+            enabled: settingsState.appSetting.warmModeToggled,
             child: Container(
               padding: EdgeInsets.symmetric(vertical: 2.h, horizontal: 5.w),
               decoration: BoxDecoration(

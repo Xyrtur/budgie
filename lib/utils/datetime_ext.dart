@@ -6,6 +6,7 @@ extension DatePrecisionCompare on DateTime {
   }
 
   bool isWithinPeriod({required BudgetPeriod period}) {
-    return (isSameDate(other: period.startDate) || isAfter(period.startDate)) && isBefore(period.endDate);
+    return (isSameDate(other: period.startDate) || isAfter(period.startDate)) &&
+        isBefore(period.endDate ?? DateTime.now());
   }
 }
