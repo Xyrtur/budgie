@@ -3,18 +3,23 @@ import 'package:budgie/blocs/cubits.dart';
 import 'package:budgie/blocs/expense_plan_bloc.dart';
 import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/blocs/spending_overview_bloc.dart';
+
 import 'package:budgie/models/budget_period_models.dart';
+
 import 'package:budgie/screens/all_expense_planning_page.dart';
 import 'package:budgie/screens/budget_settings.dart';
 import 'package:budgie/screens/settings_page.dart';
 import 'package:budgie/screens/expense_planning_page.dart';
 import 'package:budgie/screens/yearly_spending_overview.dart';
+
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/repository.dart';
+
 import 'package:budgie/widgets/bottom_nav_bar.dart';
 import 'package:budgie/widgets/budget_planning/category_box.dart';
 import 'package:budgie/widgets/budget_planning/fixed_formfield_row.dart';
 import 'package:budgie/widgets/dialogs/add_edit_expense_dialog.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
@@ -290,11 +295,9 @@ class _LandingPageViewState extends State<LandingPageView> {
 
             MultiBlocProvider(
               providers: [
-                BlocProvider<TempEditingDateRangesCubit>(create: (context) => TempEditingDateRangesCubit()),
                 BlocProvider<AddingDateRangeCubit>(create: (context) => AddingDateRangeCubit()),
                 BlocProvider<ToggleCubit>(create: (context) => ToggleCubit()),
                 BlocProvider<SettingsEditingTextCubit>(create: (context) => SettingsEditingTextCubit()),
-                BlocProvider<ExpenseAccountCubit>(create: (context) => ExpenseAccountCubit(accountName: "")),
                 BlocProvider<EditingSavingsTextsCubit>(create: (context) => EditingSavingsTextsCubit()),
               ],
               child: SettingsPage(),

@@ -119,7 +119,7 @@ class BudgieDatabase extends _$BudgieDatabase {
 
     final result = <MonthTransactions>[];
     for (var month = 1; month <= 12; month++) {
-      final periodID = getBudgetPeriodIDForMonth(monthYear: DateTime(year, month), periodList: budgetPeriods);
+      final int? periodID = getBudgetPeriodIDForMonth(monthYear: DateTime(year, month), periodList: budgetPeriods);
 
       final transactionsByCategory = grouped[month];
       final categoryGroups = <CategoryTransactions>[];
@@ -183,8 +183,9 @@ class BudgieDatabase extends _$BudgieDatabase {
     return result;
   }
 
-  int getBudgetPeriodIDForMonth({required DateTime monthYear, required List<BudgetPeriod> periodList}) {
+  int? getBudgetPeriodIDForMonth({required DateTime monthYear, required List<BudgetPeriod> periodList}) {
     int? shortestPeriodIndex;
+    if (periodList.isEmpty) return null;
     for (int i = 0; i < periodList.length; i++) {
       if (monthYear.isWithinPeriod(period: periodList[i])) {
         if (shortestPeriodIndex == null) {
@@ -197,7 +198,9 @@ class BudgieDatabase extends _$BudgieDatabase {
         }
       }
     }
-    return periodList[shortestPeriodIndex!].id;
+    if (shortestPeriodIndex == null) return null;
+
+    return periodList[shortestPeriodIndex].id;
   }
 
   Future<BudgetPeriod?> getBudgetPeriodForToday() async {

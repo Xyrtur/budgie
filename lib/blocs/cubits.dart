@@ -61,21 +61,6 @@ class ChooseColorCubit extends Cubit<List<int>> {
   }
 }
 
-// TODO: Remove when implement settings bloc
-class TempEditingDateRangesCubit extends Cubit<Map<int, List<DateTime>>> {
-  TempEditingDateRangesCubit()
-    : super({
-        0: [DateTime(2025, 1, 1), DateTime(2025, 12, 31)],
-        1: [DateTime(2024, 1, 1), DateTime(2025, 12, 31)],
-        2: [DateTime(2026, 1, 1), DateTime.now()],
-      });
-
-  void update(int dateRangeID, int editingEndDate, DateTime newDate) {
-    state[dateRangeID]![editingEndDate] = newDate;
-    emit(state);
-  }
-}
-
 /// This cubit tracks what the new date ranges are before they are added
 ///
 /// [state] is [startDate, endDate]
@@ -243,19 +228,6 @@ class ToggleCubit extends Cubit<bool> {
 
   void toggle() {
     emit(!state);
-  }
-}
-
-class ExpenseAccountCubit extends Cubit<String> {
-  final String accountName;
-  ExpenseAccountCubit({required this.accountName}) : super(accountName);
-
-  void selectAccount(String name) {
-    if (state == name) {
-      emit("");
-    } else {
-      emit(name);
-    }
   }
 }
 

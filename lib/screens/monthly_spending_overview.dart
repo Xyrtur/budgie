@@ -299,7 +299,9 @@ class CategoryExpenseBox extends StatelessWidget {
                               child: TweenAnimationBuilder<double>(
                                 tween: Tween<double>(
                                   begin: 0.0,
-                                  end: (categoryTransactions.total / categoryTransactions.limit) > 1
+                                  end:
+                                      ((categoryTransactions.total / categoryTransactions.limit) > 1 ||
+                                          categoryTransactions.limit == 0)
                                       ? 1
                                       : categoryTransactions.total / categoryTransactions.limit,
                                 ),
@@ -321,10 +323,12 @@ class CategoryExpenseBox extends StatelessWidget {
                         ),
                         SizedBox(height: 1.5.h),
                         Text(categoryTransactions.category.name, style: Centre.semiTitleText),
-                        Text(
-                          "\$${((categoryTransactions.limit - categoryTransactions.total) / 100).clamp(0, double.infinity).toStringAsFixed(2)} remaining",
-                          style: Centre.listText.copyWith(fontSize: 14.5.sp, color: Colors.lightGreen),
-                        ),
+                        categoryTransactions.limit == 0 || categoryTransactions.total > categoryTransactions.limit
+                            ? SizedBox()
+                            : Text(
+                                "\$${((categoryTransactions.limit - categoryTransactions.total) / 100).clamp(0, double.infinity).toStringAsFixed(2)} remaining",
+                                style: Centre.listText.copyWith(fontSize: 14.5.sp, color: Colors.lightGreen),
+                              ),
                         AnimatedSize(
                           duration: const Duration(milliseconds: 300),
                           curve: Curves.fastLinearToSlowEaseIn,

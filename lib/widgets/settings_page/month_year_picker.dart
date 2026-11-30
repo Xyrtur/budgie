@@ -2,7 +2,9 @@ import 'package:budgie/blocs/cubits.dart';
 import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
+import 'package:budgie/utils/repository.dart';
 import 'package:budgie/widgets/icon_button.dart';
+import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_date_pickers/flutter_date_pickers.dart';
@@ -11,7 +13,8 @@ import 'package:sizer/sizer.dart';
 
 class CustomMonthPicker extends StatefulWidget {
   final DateTime? dateSelected;
-  const CustomMonthPicker({super.key, this.dateSelected});
+  final bool? isEndDate;
+  const CustomMonthPicker({super.key, this.dateSelected, this.isEndDate});
 
   @override
   State<CustomMonthPicker> createState() => CustomMonthPickerState();
@@ -70,6 +73,7 @@ class CustomMonthPickerState extends State<CustomMonthPicker> {
                           lastDate: DateTime.now().add(Duration(days: 700)),
                         ),
                       ),
+                      // Return null if no change, [] empty list means until Current (only for end date option)
                       Row(
                         children: [
                           TextButton(
@@ -78,12 +82,23 @@ class CustomMonthPickerState extends State<CustomMonthPicker> {
                             },
                             child: Padding(
                               padding: EdgeInsets.symmetric(horizontal: 3.w),
-                              child: Text("CLEAR DATE"),
+                              child: Text("CANCEL"),
                             ),
                           ),
+                          widget.isEndDate ?? false
+                              ? TextButton(
+                                  onPressed: () {
+                                    Navigator.pop(context, []);
+                                  },
+                                  child: Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: 3.w),
+                                    child: Text("CURRENT"),
+                                  ),
+                                )
+                              : SizedBox(),
                           TextButton(
                             onPressed: () {
-                              Navigator.pop(context, dateChosen);
+                              Navigator.pop(context, [dateChosen]);
                             },
                             child: Padding(
                               padding: EdgeInsets.symmetric(horizontal: 3.w),
@@ -120,7 +135,7 @@ class MonthYearAddingRangeButton extends StatelessWidget {
                     context: context,
                     builder: (_) => BlocProvider<SettingsBloc>.value(
                       value: context.read<SettingsBloc>(),
-                      child: CustomMonthPicker(),
+                      child: CustomMonthPicker(dateSelected: null, isEndDate: !isStartDate),
                     ),
                   ).then((date) {
                     dialogResult.value = isStartDate ? [date, DateTime.now()] : [date, null];
@@ -134,7 +149,7 @@ class MonthYearAddingRangeButton extends StatelessWidget {
                     context: context,
                     builder: (_) => BlocProvider<SettingsBloc>.value(
                       value: context.read<SettingsBloc>(),
-                      child: CustomMonthPicker(dateSelected: newDates[isStartDate ? 0 : 1]),
+                      child: CustomMonthPicker(dateSelected: newDates[isStartDate ? 0 : 1], isEndDate: !isStartDate),
                     ),
                   ).then((date) {
                     dialogResult.value = isStartDate ? [date, DateTime.now()] : [date, null];
@@ -166,58 +181,58 @@ class MonthYearAddingRangeButton extends StatelessWidget {
 }
 
 class MonthYearEditingRangeButton extends StatelessWidget {
-  final ValueNotifier<List<dynamic>?> dialogResult;
-  final int id;
+  final DateTime? date;
+  final int periodId;
   final bool isStartDate;
-  const MonthYearEditingRangeButton({
-    super.key,
-    required this.id,
-    required this.isStartDate,
-    required this.dialogResult,
-  });
+  const MonthYearEditingRangeButton({super.key, required this.periodId, required this.isStartDate, required this.date});
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<TempEditingDateRangesCubit, Map<int, List<DateTime>>>(
-      builder: (_, dateRangeMap) {
-        return GestureDetector(
-          onTap: () {
-            showDialog(
-              context: context,
-              builder: (_) => BlocProvider<SettingsBloc>.value(
-                value: context.read<SettingsBloc>(),
-                child: CustomMonthPicker(dateSelected: dateRangeMap[id]![isStartDate ? 0 : 1]),
-              ),
-            ).then((date) {
-              if (date != null) {
-                dialogResult.value = [id, isStartDate ? 0 : 1, date];
-              }
-            });
-          },
-          child: Container(
-            padding: isStartDate ? EdgeInsets.only(left: 12.w) : EdgeInsets.only(right: 12.w),
-            color: Colors.transparent,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isStartDate ? "Start" : "End",
-                  style: Centre.listText.copyWith(fontSize: 13.5.sp),
-                  textAlign: TextAlign.start,
-                ),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 2.w),
-                  child: Text(
-                    DateFormat('yMMM').format(dateRangeMap[id]![isStartDate ? 0 : 1]),
-                    style: Centre.listText,
-                  ),
-                ),
-              ],
-            ),
+    return GestureDetector(
+      onTap: () {
+        showDialog(
+          context: context,
+          builder: (_) => BlocProvider<SettingsBloc>.value(
+            value: context.read<SettingsBloc>(),
+            child: CustomMonthPicker(dateSelected: date, isEndDate: !isStartDate),
           ),
-        );
+        ).then((date) {
+          if (date != null) {
+            if (!context.mounted) return;
+
+            context.read<SettingsBloc>().add(
+              AddEditPeriod(
+                period: BudgetPeriodsCompanion(
+                  id: Value(periodId),
+                  startDate: isStartDate ? Value(date.first) : Value.absent(),
+                  endDate: isStartDate ? Value.absent() : Value(date.isEmpty ? null : date.first),
+                ),
+              ),
+            );
+          }
+        });
       },
+      child: Container(
+        padding: isStartDate ? EdgeInsets.only(left: 12.w) : EdgeInsets.only(right: 12.w),
+        color: Colors.transparent,
+        child: !isStartDate && date == null
+            ? Text("Current")
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isStartDate ? "Start" : "End",
+                    style: Centre.listText.copyWith(fontSize: 13.5.sp),
+                    textAlign: TextAlign.start,
+                  ),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 2.w),
+                    child: Text(DateFormat('yMMM').format(date!), style: Centre.listText),
+                  ),
+                ],
+              ),
+      ),
     );
   }
 }

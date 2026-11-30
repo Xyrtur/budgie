@@ -1,5 +1,8 @@
+import 'package:budgie/blocs/budget_settings_bloc.dart';
 import 'package:budgie/blocs/cubits.dart';
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/utils/centre.dart';
+import 'package:budgie/utils/repository.dart';
 import 'package:budgie/widgets/icon_button.dart';
 import 'package:budgie/widgets/settings_page/month_year_picker.dart';
 import 'package:flutter/material.dart';
@@ -14,14 +17,6 @@ class BudgetPeriodsSection extends StatefulWidget {
 }
 
 class _BudgetPeriodsSectionState extends State<BudgetPeriodsSection> {
-  // dateRangeID, [startDate, endDate]
-
-  // Value notifiers to send events to their respective blocs when needed since shouldn't call context in async gaps
-  final ValueNotifier<List<dynamic>?> editingYearMonthResults = // [dateRangeID, 0 / 1 {startDate OR endDate}, newDate ]
-  ValueNotifier<List<dynamic>?>([
-    null,
-  ]);
-
   // Really jank, maybe change later
   // first date is result, can be null
   // second date is a bool, whether or not dateResult is start or end, DateTime.now() or null
@@ -30,13 +25,6 @@ class _BudgetPeriodsSectionState extends State<BudgetPeriodsSection> {
   @override
   void initState() {
     super.initState();
-    editingYearMonthResults.addListener(() {
-      context.read<TempEditingDateRangesCubit>().update(
-        editingYearMonthResults.value![0],
-        editingYearMonthResults.value![1],
-        editingYearMonthResults.value![2],
-      );
-    });
     addingYearMonthResults.addListener(() {
       context.read<AddingDateRangeCubit>().updateDate(
         addingYearMonthResults.value.first,
@@ -47,72 +35,103 @@ class _BudgetPeriodsSectionState extends State<BudgetPeriodsSection> {
 
   @override
   Widget build(BuildContext context) {
-    // TODO: replace editing value notifiers with settings bloc updates when updating existing date ranges
-    // editingYearMonthResults.addListener(() {
-    //   context.read<SettingsBloc().update(editingYearMonthResults.value);
-    // });
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text("Edit Budget Periods", style: Centre.semiTitleText),
-        SizedBox(height: 0.5.h),
-
-        Divider(),
-        Text(
-          "Tap to change start and end dates of each period",
-          style: Centre.listText.copyWith(fontSize: 15.sp, fontStyle: FontStyle.italic),
-        ),
-        SizedBox(height: 2.h),
-        for (MapEntry<int, List<DateTime>> range in context.read<TempEditingDateRangesCubit>().state.entries)
-          Container(
-            padding: EdgeInsets.symmetric(vertical: 1.h),
-            margin: EdgeInsets.symmetric(horizontal: 12.w),
-            decoration: BoxDecoration(
-              color: range.key % 2 == 0 ? Centre.dialogBgColor : Centre.navBarColor,
-              border: range.key != 2
-                  ? Border(
-                      bottom: BorderSide(color: Centre.buttonBorderColor, width: 0.1.h),
-                    )
-                  : null,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                MonthYearEditingRangeButton(id: range.key, isStartDate: true, dialogResult: editingYearMonthResults),
-                SizedBox(width: 5.w),
-                MonthYearEditingRangeButton(id: range.key, isStartDate: false, dialogResult: editingYearMonthResults),
-              ],
-            ),
-          ),
-
-        SizedBox(height: 1.5.h),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+    return BlocConsumer<SettingsBloc, SettingsState>(
+      listener: (context, state) {
+        if (state is SettingsPeriodsUpdated) {
+          context.read<BudgetSettingsBloc>().add(BudgetSettingsRefresh());
+        }
+      },
+      buildWhen: (previous, current) => current is SettingsInitial || current is SettingsPeriodsUpdated,
+      builder: (_, settingsState) {
+        List<BudgetPeriod> allPeriods = settingsState.availablePeriods;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Spacer(),
+            Text("Edit Budget Periods", style: Centre.semiTitleText),
+            SizedBox(height: 0.5.h),
 
-            MonthYearAddingRangeButton(isStartDate: true, dialogResult: addingYearMonthResults),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 2.w),
-              child: Icon(Icons.chevron_right, size: 5.w, color: Centre.offWhite),
+            Divider(),
+            Text(
+              "Tap to change start and end dates of each period",
+              style: Centre.listText.copyWith(fontSize: 15.sp, fontStyle: FontStyle.italic),
             ),
-            MonthYearAddingRangeButton(isStartDate: false, dialogResult: addingYearMonthResults),
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Padding(
-                  padding: EdgeInsets.only(left: 5.w),
-                  child: CustomIconButton(
-                    onTap: () {},
-                    child: Icon(Icons.add, size: 5.w, color: Centre.primaryColor),
-                  ),
+            SizedBox(height: 2.h),
+            for (int i = 0; i < allPeriods.length; i++)
+              Container(
+                padding: EdgeInsets.symmetric(vertical: 1.h),
+                margin: EdgeInsets.symmetric(horizontal: 12.w),
+                decoration: BoxDecoration(
+                  color: i % 2 == 0 ? Centre.dialogBgColor : Centre.navBarColor,
+                  border: i != 2
+                      ? Border(
+                          bottom: BorderSide(color: Centre.buttonBorderColor, width: 0.1.h),
+                        )
+                      : null,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    MonthYearEditingRangeButton(
+                      periodId: allPeriods[i].id,
+                      isStartDate: true,
+                      date: allPeriods[i].startDate,
+                    ),
+                    SizedBox(width: 5.w),
+                    MonthYearEditingRangeButton(
+                      periodId: allPeriods[i].id,
+                      isStartDate: false,
+                      date: allPeriods[i].endDate,
+                    ),
+                    Spacer(),
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(30),
+                        onTap: () {
+                          context.read<SettingsBloc>().add(DeletePeriod(id: allPeriods[i].id));
+                        },
+
+                        child: Ink(
+                          child: Padding(
+                            padding: EdgeInsets.all(2.w),
+                            child: Icon(Icons.delete, size: 5.w, color: Centre.primaryColor),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
+
+            SizedBox(height: 1.5.h),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Spacer(),
+
+                MonthYearAddingRangeButton(isStartDate: true, dialogResult: addingYearMonthResults),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 2.w),
+                  child: Icon(Icons.chevron_right, size: 5.w, color: Centre.offWhite),
+                ),
+                MonthYearAddingRangeButton(isStartDate: false, dialogResult: addingYearMonthResults),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: EdgeInsets.only(left: 5.w),
+                      child: CustomIconButton(
+                        onTap: () {},
+                        child: Icon(Icons.add, size: 5.w, color: Centre.primaryColor),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 }
