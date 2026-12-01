@@ -1,7 +1,7 @@
 import 'package:budgie/utils/repository.dart';
 import 'package:budgie/widgets/budget_planning/category_box.dart';
 import 'package:budgie/widgets/budget_planning/fixed_formfield_row.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 enum PageSelected { Overview, ExpensePlanning, BudgetSettings, UserSettings }

@@ -3810,10 +3810,11 @@ class $$CategoriesTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (transactionsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Category,
                           $CategoriesTable,
-                          Transaction
+                          Transaction,
+                          $TransactionsTable
                         >(
                           currentTable: table,
                           referencedTable: $$CategoriesTableReferences
@@ -3824,17 +3825,16 @@ class $$CategoriesTableTableManager
                                 table,
                                 p0,
                               ).transactionsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.categoryId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'category_id',
                           typedResults: items,
                         ),
                       if (categoryBudgetLimitsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Category,
                           $CategoriesTable,
-                          CategoryBudgetLimit
+                          CategoryBudgetLimit,
+                          $CategoryBudgetLimitsTable
                         >(
                           currentTable: table,
                           referencedTable: $$CategoriesTableReferences
@@ -3845,10 +3845,8 @@ class $$CategoriesTableTableManager
                                 table,
                                 p0,
                               ).categoryBudgetLimitsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.categoryId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'category_id',
                           typedResults: items,
                         ),
                     ];
@@ -4495,10 +4493,11 @@ class $$BudgetPeriodsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (fixedCostsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           BudgetPeriod,
                           $BudgetPeriodsTable,
-                          FixedCost
+                          FixedCost,
+                          $FixedCostsTable
                         >(
                           currentTable: table,
                           referencedTable: $$BudgetPeriodsTableReferences
@@ -4509,17 +4508,16 @@ class $$BudgetPeriodsTableTableManager
                                 table,
                                 p0,
                               ).fixedCostsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.planningPeriodId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'planning_period_id',
                           typedResults: items,
                         ),
                       if (categoryBudgetLimitsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           BudgetPeriod,
                           $BudgetPeriodsTable,
-                          CategoryBudgetLimit
+                          CategoryBudgetLimit,
+                          $CategoryBudgetLimitsTable
                         >(
                           currentTable: table,
                           referencedTable: $$BudgetPeriodsTableReferences
@@ -4530,10 +4528,8 @@ class $$BudgetPeriodsTableTableManager
                                 table,
                                 p0,
                               ).categoryBudgetLimitsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.planningPeriodId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'planning_period_id',
                           typedResults: items,
                         ),
                     ];
@@ -5494,14 +5490,19 @@ class $$PlansTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (planEntriesRefs)
-                    await $_getPrefetchedData<Plan, $PlansTable, PlanEntry>(
+                    await $_getPrefetchedDataByColumns<
+                      Plan,
+                      $PlansTable,
+                      PlanEntry,
+                      $PlanEntriesTable
+                    >(
                       currentTable: table,
                       referencedTable: $$PlansTableReferences
                           ._planEntriesRefsTable(db),
                       managerFromTypedResult: (p0) =>
                           $$PlansTableReferences(db, table, p0).planEntriesRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.planId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'plan_id',
                       typedResults: items,
                     ),
                 ];
@@ -5954,10 +5955,11 @@ class $$PlanEntriesTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (planEntryColorsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           PlanEntry,
                           $PlanEntriesTable,
-                          PlanEntryColor
+                          PlanEntryColor,
+                          $PlanEntryColorsTable
                         >(
                           currentTable: table,
                           referencedTable: $$PlanEntriesTableReferences
@@ -5968,10 +5970,8 @@ class $$PlanEntriesTableTableManager
                                 table,
                                 p0,
                               ).planEntryColorsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.entryId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'entry_id',
                           typedResults: items,
                         ),
                     ];

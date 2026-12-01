@@ -1,8 +1,10 @@
+import 'package:budgie/blocs/expense_plan_bloc.dart';
 import 'package:budgie/blocs/settings_bloc.dart';
+import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/repository.dart' show Category;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
 
@@ -192,6 +194,79 @@ class _DeleteCategoryDialogState extends State<DeleteCategoryDialog> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+// Transactions, Plans, Plan Entries, Budget Periods, Account Balances
+enum DeletingFrom { transactions, plans, planEntries, budgetPeriods, accountBalances }
+
+class DeleteConfirmationDialog extends StatelessWidget {
+  final DeletingFrom type;
+  final int id;
+  final int? secondId;
+
+  const DeleteConfirmationDialog({super.key, required this.type, required this.id, this.secondId});
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(40))),
+      backgroundColor: Centre.dialogBgColor,
+      elevation: 5,
+      content: SizedBox(
+        height: 20.h,
+        width: 70.w,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text("Are you sure?", style: Centre.semiTitleText),
+            SizedBox(height: 2.h),
+            Text("This cannot be undone", maxLines: 2, style: Centre.listText),
+            SizedBox(height: 2.5.h),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context, false);
+                  },
+                  child: Text("Cancel", style: Centre.semiTitle2Text),
+                ),
+                TextButton(
+                  onPressed: () {
+                    switch (type) {
+                      case DeletingFrom.transactions:
+                        context.read<SpendingOverviewBloc>().add(TxnDelete(id: id));
+
+                        break;
+                      case DeletingFrom.plans:
+                        context.read<ExpensePlanBloc>().add(PlanDelete(id: id));
+
+                        break;
+                      case DeletingFrom.planEntries:
+                        context.read<ExpensePlanBloc>().add(PlanEntryDelete(entryId: id, planId: secondId!));
+
+                        break;
+                      case DeletingFrom.budgetPeriods:
+                        context.read<SettingsBloc>().add(DeletePeriod(id: id));
+
+                        break;
+                      case DeletingFrom.accountBalances:
+                        context.read<SettingsBloc>().add(DeleteAccount(id: id));
+
+                        break;
+                    }
+
+                    Navigator.pop(context, true);
+                  },
+                  child: Text("OK", style: Centre.semiTitle2Text),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

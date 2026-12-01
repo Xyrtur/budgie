@@ -5,13 +5,14 @@ import 'package:budgie/models/expense_plan_models.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/repository.dart';
+import 'package:budgie/widgets/dialogs/delete_confirmation_dialogs.dart';
 import 'package:budgie/widgets/dialogs/dialog_textfield.dart';
 import 'package:budgie/widgets/icon_button.dart';
 import 'package:budgie/widgets/settings_page/choose_color_button.dart';
 import 'package:budgie/widgets/settings_page/month_year_picker.dart';
 import 'package:calendar_date_picker2/calendar_date_picker2.dart';
 import 'package:drift/drift.dart' hide Column;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
@@ -82,10 +83,24 @@ class EditPlanEntryDialog extends StatelessWidget {
                                 SizedBox(width: 3.w),
                                 CustomIconButton(
                                   onTap: () {
-                                    context.read<ExpensePlanBloc>().add(
-                                      PlanEntryDelete(entryId: record!.entry.id, planId: record!.entry.planId),
-                                    );
-                                    Navigator.pop(context);
+                                    showDialog<bool>(
+                                      context: context,
+                                      builder: (BuildContext _) {
+                                        return BlocProvider.value(
+                                          value: context.read<ExpensePlanBloc>(),
+                                          child: DeleteConfirmationDialog(
+                                            type: DeletingFrom.transactions,
+                                            id: record!.entry.id,
+                                            secondId: record!.entry.planId,
+                                          ),
+                                        );
+                                      },
+                                    ).then((val) {
+                                      if (val ?? false) {
+                                        if (!context.mounted) return;
+                                        Navigator.pop(context);
+                                      }
+                                    });
                                   },
                                   child: Icon(Icons.delete, size: 6.w, color: Centre.primaryColor),
                                 ),

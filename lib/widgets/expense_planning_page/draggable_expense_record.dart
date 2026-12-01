@@ -4,7 +4,7 @@ import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/custom_delayed_drag_listener.dart';
 import 'package:budgie/utils/repository.dart';
 import 'package:drift/drift.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
 

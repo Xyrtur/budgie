@@ -3,9 +3,10 @@ import 'package:budgie/blocs/cubits.dart';
 import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/repository.dart';
+import 'package:budgie/widgets/dialogs/delete_confirmation_dialogs.dart';
 import 'package:budgie/widgets/icon_button.dart';
 import 'package:budgie/widgets/settings_page/month_year_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
 
@@ -88,7 +89,15 @@ class _BudgetPeriodsSectionState extends State<BudgetPeriodsSection> {
                       child: InkWell(
                         borderRadius: BorderRadius.circular(30),
                         onTap: () {
-                          context.read<SettingsBloc>().add(DeletePeriod(id: allPeriods[i].id));
+                          showDialog<bool>(
+                            context: context,
+                            builder: (BuildContext _) {
+                              return BlocProvider.value(
+                                value: context.read<SettingsBloc>(),
+                                child: DeleteConfirmationDialog(type: DeletingFrom.transactions, id: allPeriods[i].id),
+                              );
+                            },
+                          );
                         },
 
                         child: Ink(

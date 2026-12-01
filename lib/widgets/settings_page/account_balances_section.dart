@@ -1,3 +1,5 @@
+// ignore_for_file: must_be_immutable
+
 import 'dart:ui';
 
 import 'package:budgie/blocs/cubits.dart';
@@ -5,20 +7,25 @@ import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/custom_delayed_drag_listener.dart';
 import 'package:budgie/utils/repository.dart';
+import 'package:budgie/widgets/dialogs/delete_confirmation_dialogs.dart';
 import 'package:budgie/widgets/icon_button.dart';
-import 'package:flutter/material.dart';
+import 'package:drift/drift.dart' hide Column;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
 
-// TODO: convert back to stateless once implement blocs
-class SavingsBalancesSection extends StatelessWidget {
-  SavingsBalancesSection({super.key, required this.formKey});
+class AccountBalancesSection extends StatelessWidget {
+  AccountBalancesSection({super.key, required this.formKey});
   final GlobalKey<FormState> formKey;
+
+  // Defined inside of EditingSavingsTextField
+  late TextEditingController controller;
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<SettingsBloc, SettingsState>(
-      buildWhen: (previous, current) => current is SettingsInitial || current is SettingsAccountBalancesUpdated,
+      buildWhen: (previous, current) =>
+          current is SettingsInitial || current is SettingsAccountBalancesUpdated || current is SettingsTogglesUpdated,
       builder: (_, settingsState) {
         return BlocBuilder<EditingSavingsTextsCubit, EditingState>(
           builder: (_, editingState) {
@@ -102,11 +109,25 @@ class SavingsBalancesSection extends StatelessWidget {
                                       previousText: account.name,
                                       existingAccountNames: settingsState.accounts.map((item) => item.name).toList()
                                         ..remove(account.name),
+                                      controller: controller,
                                     )
                                   : Expanded(
                                       child: GestureDetector(
                                         onTap: () {
                                           if (formKey.currentState!.validate()) {
+                                            context.read<SettingsBloc>().add(
+                                              AddEditAccount(
+                                                account: AccountBalancesCompanion(
+                                                  id: Value(account.id),
+                                                  name: editingState.isEditingName
+                                                      ? Value(controller.text)
+                                                      : Value.absent(),
+                                                  total: !editingState.isEditingName
+                                                      ? Value((double.parse(controller.text) * 100).round())
+                                                      : Value.absent(),
+                                                ),
+                                              ),
+                                            );
                                             context.read<EditingSavingsTextsCubit>().selectText(account.name, true);
                                           }
                                         },
@@ -115,11 +136,28 @@ class SavingsBalancesSection extends StatelessWidget {
                                     ),
                               SizedBox(width: 2.w),
                               editingState.name == account.name && editingState.isEditingName == false
-                                  ? EditingSavingsTextField(previousText: (account.total / 100).toStringAsFixed(2))
+                                  ? EditingSavingsTextField(
+                                      previousText: (account.total / 100).toStringAsFixed(2),
+                                      controller: controller,
+                                    )
                                   : Expanded(
                                       child: GestureDetector(
                                         onTap: () {
                                           if (formKey.currentState!.validate()) {
+                                            context.read<SettingsBloc>().add(
+                                              AddEditAccount(
+                                                account: AccountBalancesCompanion(
+                                                  id: Value(account.id),
+                                                  name: editingState.isEditingName
+                                                      ? Value(controller.text)
+                                                      : Value.absent(),
+                                                  total: !editingState.isEditingName
+                                                      ? Value((double.parse(controller.text) * 100).round())
+                                                      : Value.absent(),
+                                                ),
+                                              ),
+                                            );
+
                                             context.read<EditingSavingsTextsCubit>().selectText(account.name, false);
                                           }
                                         },
@@ -135,13 +173,39 @@ class SavingsBalancesSection extends StatelessWidget {
                                   ? CustomIconButton(
                                       onTap: () {
                                         if (formKey.currentState!.validate()) {
+                                          context.read<SettingsBloc>().add(
+                                            AddEditAccount(
+                                              account: AccountBalancesCompanion(
+                                                id: Value(account.id),
+                                                name: editingState.isEditingName
+                                                    ? Value(controller.text)
+                                                    : Value.absent(),
+                                                total: !editingState.isEditingName
+                                                    ? Value((double.parse(controller.text) * 100).round())
+                                                    : Value.absent(),
+                                              ),
+                                            ),
+                                          );
                                           context.read<EditingSavingsTextsCubit>().selectText("", false);
                                         }
                                       },
                                       child: Icon(Icons.check, size: 5.w, color: Centre.primaryColor),
                                     )
                                   : CustomIconButton(
-                                      onTap: () {},
+                                      onTap: () {
+                                        showDialog<bool>(
+                                          context: context,
+                                          builder: (BuildContext _) {
+                                            return BlocProvider.value(
+                                              value: context.read<SettingsBloc>(),
+                                              child: DeleteConfirmationDialog(
+                                                type: DeletingFrom.transactions,
+                                                id: account.id,
+                                              ),
+                                            );
+                                          },
+                                        );
+                                      },
                                       child: Icon(Icons.delete, size: 5.w, color: Centre.primaryColor),
                                     ),
                             ],
@@ -159,7 +223,16 @@ class SavingsBalancesSection extends StatelessWidget {
 
                   CustomIconButton(
                     onTap: () {
-                      savingsList.add(MapEntry("", 0.00));
+                      context.read<SettingsBloc>().add(
+                        AddEditAccount(
+                          account: AccountBalancesCompanion(
+                            name: Value(""),
+                            total: Value(0),
+                            isExpenseAccount: Value(false),
+                            position: Value(settingsState.accounts.last.position + 1),
+                          ),
+                        ),
+                      );
                       context.read<EditingSavingsTextsCubit>().selectText("", true);
                     },
                     child: Icon(Icons.add, size: 5.w, color: Centre.primaryColor),
@@ -169,6 +242,7 @@ class SavingsBalancesSection extends StatelessWidget {
                       return GestureDetector(
                         onTap: () {
                           context.read<ToggleCubit>().toggle();
+                          context.read<SettingsBloc>().add(ShowSavingsToggled());
                         },
                         child: Padding(
                           padding: EdgeInsets.symmetric(vertical: 2.h),
@@ -210,21 +284,22 @@ class SavingsBalancesSection extends StatelessWidget {
 class EditingSavingsTextField extends StatefulWidget {
   final String previousText;
   final List<String>? existingAccountNames;
+  TextEditingController controller;
 
-  const EditingSavingsTextField({super.key, required this.previousText, this.existingAccountNames});
+  EditingSavingsTextField({super.key, required this.previousText, this.existingAccountNames, required this.controller});
 
   @override
   State<EditingSavingsTextField> createState() => _EditingSavingsTextFieldState();
 }
 
 class _EditingSavingsTextFieldState extends State<EditingSavingsTextField> {
-  final TextEditingController controller = TextEditingController();
   final focusNode = FocusNode();
 
   @override
   void initState() {
     super.initState();
-    controller.text = widget.previousText;
+    widget.controller = TextEditingController();
+    widget.controller.text = widget.previousText;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       focusNode.requestFocus();
     });
@@ -233,7 +308,7 @@ class _EditingSavingsTextFieldState extends State<EditingSavingsTextField> {
   @override
   void dispose() {
     focusNode.dispose();
-    controller.dispose();
+    widget.controller.dispose();
     super.dispose();
   }
 
@@ -242,7 +317,7 @@ class _EditingSavingsTextFieldState extends State<EditingSavingsTextField> {
     return Expanded(
       child: TextFormField(
         focusNode: focusNode,
-        controller: controller,
+        controller: widget.controller,
         autovalidateMode: AutovalidateMode.onUnfocus,
         style: Centre.listText,
         validator: (text) {
@@ -252,6 +327,8 @@ class _EditingSavingsTextFieldState extends State<EditingSavingsTextField> {
             return 'Too long';
           } else if ((widget.existingAccountNames ?? []).contains(text)) {
             return 'Account name already exists';
+          } else if (widget.existingAccountNames == null && double.tryParse(text) == null) {
+            return 'Not a valid number';
           }
           return null;
         },

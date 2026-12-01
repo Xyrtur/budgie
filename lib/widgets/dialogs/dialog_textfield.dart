@@ -1,5 +1,5 @@
 import 'package:budgie/utils/centre.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DialogInfoTextField extends StatefulWidget {
   // It's either name or amount
@@ -32,7 +32,9 @@ class DialogInfoTextFieldState extends State<DialogInfoTextField> {
       keyboardType: widget.isName ? null : TextInputType.number,
 
       decoration: InputDecoration(
-        prefixIcon: widget.isName ? null : Text('\$ ', style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 14)),
+        prefixIcon: widget.isName
+            ? null
+            : Text('\$ ', style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 14)),
         prefixIconConstraints: widget.isName ? null : BoxConstraints(minWidth: 0, minHeight: 0),
         errorStyle: TextStyle(height: 0.5),
 

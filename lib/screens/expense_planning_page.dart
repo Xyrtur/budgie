@@ -6,6 +6,7 @@ import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/datetime_ext.dart';
 import 'package:budgie/utils/repository.dart';
+import 'package:budgie/widgets/dialogs/delete_confirmation_dialogs.dart';
 import 'package:budgie/widgets/dialogs/edit_plan_entry_dialog.dart';
 import 'package:budgie/widgets/icon_button.dart';
 import 'package:budgie/widgets/settings_page/choose_color_button.dart';
@@ -13,7 +14,7 @@ import 'package:budgie/widgets/expense_planning_page/draggable_expense_record.da
 import 'package:budgie/widgets/expense_planning_page/expense_record_bucket.dart';
 import 'package:dotted_line/dotted_line.dart';
 import 'package:drift/drift.dart' hide Column;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
@@ -68,7 +69,18 @@ class ExpensePlanningPage extends StatelessWidget {
                                 padding: EdgeInsets.only(top: 3.h),
                                 child: CustomIconButton(
                                   onTap: () {
-                                    context.read<ExpensePlanBloc>().add(PlanDelete(id: state.plan.planId));
+                                    showDialog<bool>(
+                                      context: context,
+                                      builder: (BuildContext _) {
+                                        return BlocProvider.value(
+                                          value: context.read<ExpensePlanBloc>(),
+                                          child: DeleteConfirmationDialog(
+                                            type: DeletingFrom.transactions,
+                                            id: state.plan.planId,
+                                          ),
+                                        );
+                                      },
+                                    );
                                   },
                                   child: Icon(Icons.delete, size: 6.w, color: Centre.primaryColor),
                                 ),

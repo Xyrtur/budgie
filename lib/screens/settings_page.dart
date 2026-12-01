@@ -3,9 +3,9 @@ import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/widgets/settings_page/budget_planning_periods_section.dart';
 import 'package:budgie/widgets/settings_page/manage_categories_section.dart';
-import 'package:budgie/widgets/settings_page/savings_balances_section.dart';
+import 'package:budgie/widgets/settings_page/account_balances_section.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
 
@@ -106,7 +106,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           BudgetPeriodsSection(),
                           SizedBox(height: 4.h),
 
-                          SavingsBalancesSection(formKey: savingsFormKey),
+                          AccountBalancesSection(formKey: savingsFormKey),
                           SizedBox(height: 15.h),
                         ],
                       ),

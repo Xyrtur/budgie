@@ -11,7 +11,7 @@ import 'package:budgie/widgets/icon_button.dart';
 import 'package:budgie/widgets/settings_page/category_textfields.dart';
 import 'package:budgie/widgets/settings_page/choose_color_button.dart';
 import 'package:drift/drift.dart' hide Column;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
 

@@ -4,11 +4,12 @@ import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/repository.dart';
+import 'package:budgie/widgets/dialogs/delete_confirmation_dialogs.dart';
 import 'package:budgie/widgets/dialogs/dialog_textfield.dart';
 import 'package:budgie/widgets/icon_button.dart';
 import 'package:budgie/widgets/settings_page/month_year_picker.dart';
 import 'package:drift/drift.dart' hide Column;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
@@ -78,7 +79,18 @@ class AddEditExpenseDialog extends StatelessWidget {
                               editingExpense != null
                                   ? CustomIconButton(
                                       onTap: () {
-                                        context.read<SpendingOverviewBloc>().add(TxnDelete(id: editingExpense!.id));
+                                        showDialog<bool>(
+                                          context: context,
+                                          builder: (BuildContext _) {
+                                            return BlocProvider.value(
+                                              value: context.read<SpendingOverviewBloc>(),
+                                              child: DeleteConfirmationDialog(
+                                                type: DeletingFrom.transactions,
+                                                id: editingExpense!.id,
+                                              ),
+                                            );
+                                          },
+                                        );
                                       },
                                       child: Icon(Icons.delete, size: 5.w, color: Centre.primaryColor),
                                     )

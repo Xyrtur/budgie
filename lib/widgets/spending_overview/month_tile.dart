@@ -5,7 +5,7 @@ import 'package:budgie/screens/monthly_spending_overview.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/datetime_ext.dart';
 import 'package:budgie/widgets/spending_overview/bar_graphs.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
