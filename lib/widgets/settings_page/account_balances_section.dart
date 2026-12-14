@@ -237,11 +237,10 @@ class AccountBalancesSection extends StatelessWidget {
                     },
                     child: Icon(Icons.add, size: 5.w, color: Centre.primaryColor),
                   ),
-                  BlocBuilder<ToggleCubit, bool>(
-                    builder: (_, enabled) {
+                  BlocBuilder<SettingsBloc, SettingsState>(
+                    builder: (_, settingsState) {
                       return GestureDetector(
                         onTap: () {
-                          context.read<ToggleCubit>().toggle();
                           context.read<SettingsBloc>().add(ShowSavingsToggled());
                         },
                         child: Padding(
@@ -257,9 +256,9 @@ class AccountBalancesSection extends StatelessWidget {
                                   trackColor: Centre.trackColor,
                                   trackOutlineColor: Centre.trackOutlineColor,
 
-                                  value: enabled,
+                                  value: settingsState.appSetting.showSavingsToggled,
                                   onChanged: (bool value) {
-                                    context.read<ToggleCubit>().toggle();
+                                    context.read<SettingsBloc>().add(ShowSavingsToggled());
                                   },
                                 ),
                               ),

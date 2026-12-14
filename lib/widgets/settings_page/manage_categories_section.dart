@@ -89,55 +89,63 @@ class _ManageCategoriesSectionState extends State<ManageCategoriesSection> {
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      ListView.builder(
-                        itemCount: archivedCategories.length,
-                        physics: NeverScrollableScrollPhysics(),
-                        shrinkWrap: true,
-                        itemBuilder: (context, index) {
-                          final category = archivedCategories[index];
-                          return Padding(
-                            padding: EdgeInsets.symmetric(vertical: 0.6.h, horizontal: 4.w),
-                            child: Row(
-                              children: [
-                                Expanded(child: Text(category.name, style: Centre.listText)),
+                      archivedCategories.isEmpty
+                          ? Text(
+                              "No categories are archived.",
+                              style: Centre.semiTitle2Text.copyWith(color: const Color.fromARGB(255, 150, 150, 150)),
+                            )
+                          : ListView.builder(
+                              itemCount: archivedCategories.length,
+                              physics: NeverScrollableScrollPhysics(),
+                              shrinkWrap: true,
+                              itemBuilder: (context, index) {
+                                final category = archivedCategories[index];
+                                return Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 0.6.h, horizontal: 4.w),
+                                  child: Row(
+                                    children: [
+                                      Expanded(child: Text(category.name, style: Centre.listText)),
 
-                                Container(height: 3, width: 3, color: Color(category.color)),
+                                      Container(height: 3, width: 3, color: Color(category.color)),
 
-                                SizedBox(width: 3.w),
-                                CustomIconButton(
-                                  onTap: () {
-                                    context.read<SettingsBloc>().add(
-                                      AddEditCategory(
-                                        category: CategoriesCompanion(id: Value(category.id), isArchived: Value(false)),
+                                      SizedBox(width: 3.w),
+                                      CustomIconButton(
+                                        onTap: () {
+                                          context.read<SettingsBloc>().add(
+                                            AddEditCategory(
+                                              category: CategoriesCompanion(
+                                                id: Value(category.id),
+                                                isArchived: Value(false),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                        child: Icon(Icons.unarchive_outlined, size: 5.w, color: Centre.primaryColor),
                                       ),
-                                    );
-                                  },
-                                  child: Icon(Icons.unarchive_outlined, size: 5.w, color: Centre.primaryColor),
-                                ),
-                                CustomIconButton(
-                                  onTap: () {
-                                    // Confirm the decision in a dialog
-                                    showDialog(
-                                      context: context,
-                                      builder: (_) {
-                                        return BlocProvider.value(
-                                          value: context.read<SettingsBloc>(),
-                                          child: DeleteCategoryDialog(
-                                            categoryName: category.name,
-                                            categoryId: category.id,
-                                            isExpense: category.isExpense,
-                                          ),
-                                        );
-                                      },
-                                    );
-                                  },
-                                  child: Icon(Icons.delete, size: 5.w, color: Centre.primaryColor),
-                                ),
-                              ],
+                                      CustomIconButton(
+                                        onTap: () {
+                                          // Confirm the decision in a dialog
+                                          showDialog(
+                                            context: context,
+                                            builder: (_) {
+                                              return BlocProvider.value(
+                                                value: context.read<SettingsBloc>(),
+                                                child: DeleteCategoryDialog(
+                                                  categoryName: category.name,
+                                                  categoryId: category.id,
+                                                  isExpense: category.isExpense,
+                                                ),
+                                              );
+                                            },
+                                          );
+                                        },
+                                        child: Icon(Icons.delete, size: 5.w, color: Centre.primaryColor),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
                             ),
-                          );
-                        },
-                      ),
                     ],
                   ),
                 ],
@@ -279,11 +287,13 @@ class ReorderableList extends StatelessWidget {
         ),
 
         SizedBox(height: 0.6.h),
-
-        AddCategoryTextField(
-          existingCategories: context.read<SettingsBloc>().categories.map((item) => item.name).toList(),
-          positionToInsert: positionAddTextField,
-          isExpense: isExpense,
+        BlocProvider<ChooseColorCubit>(
+          create: (context) => ChooseColorCubit([]),
+          child: AddCategoryTextField(
+            existingCategories: context.read<SettingsBloc>().categories.map((item) => item.name).toList(),
+            positionToInsert: positionAddTextField,
+            isExpense: isExpense,
+          ),
         ),
       ],
     );

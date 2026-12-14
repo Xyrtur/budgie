@@ -49,7 +49,10 @@ class BudgieApp extends StatelessWidget {
                     BlocProvider<FABIconCubit>(create: (context) => FABIconCubit()),
                     BlocProvider<SpendingOverviewBloc>(create: (context) => SpendingOverviewBloc(db: repository)),
                     BlocProvider<ExpensePlanBloc>(create: (context) => ExpensePlanBloc(db: repository)),
-                    BlocProvider<BudgetSettingsBloc>(create: (context) => BudgetSettingsBloc(db: repository)),
+                    BlocProvider<BudgetSettingsBloc>(
+                      lazy: false,
+                      create: (context) => BudgetSettingsBloc(db: repository),
+                    ),
                     BlocProvider<SettingsBloc>(create: (context) => SettingsBloc(db: repository)),
                   ],
 

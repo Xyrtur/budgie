@@ -40,9 +40,12 @@ class MonthTile extends StatelessWidget {
           onTap: () async {
             await Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => ConditionalWarmFilter(
-                  enabled: context.read<SettingsBloc>().state.appSetting.warmModeToggled,
-                  child: MonthlySpendingOverview(monthInfo: monthInfo, perDollarWidth: perDollarWidth),
+                builder: (_) => BlocProvider.value(
+                  value: context.read<SettingsBloc>(),
+                  child: ConditionalWarmFilter(
+                    enabled: context.read<SettingsBloc>().state.appSetting.warmModeToggled,
+                    child: MonthlySpendingOverview(monthInfo: monthInfo, perDollarWidth: perDollarWidth),
+                  ),
                 ),
               ),
             );
@@ -70,7 +73,7 @@ class MonthTile extends StatelessWidget {
                               bottom: BorderSide(color: const Color.fromARGB(255, 97, 202, 101), width: 0.2.h),
                             ),
                           ),
-                          child: Text("\$${monthInfo.totalIncome / 100}", style: Centre.listText),
+                          child: Text("\$${(monthInfo.totalIncome / 100).toStringAsFixed(2)}", style: Centre.listText),
                         ),
                         SizedBox(width: 3.w),
                         Container(
@@ -79,7 +82,10 @@ class MonthTile extends StatelessWidget {
                               bottom: BorderSide(color: const Color.fromARGB(255, 224, 77, 84), width: 0.2.h),
                             ),
                           ),
-                          child: Text("\$${monthInfo.totalExpenses / 100}", style: Centre.listText),
+                          child: Text(
+                            "\$${(monthInfo.totalExpenses / 100).toStringAsFixed(2)}",
+                            style: Centre.listText,
+                          ),
                         ),
                         SizedBox(width: 3.w),
                       ],
@@ -87,7 +93,12 @@ class MonthTile extends StatelessWidget {
                   ],
                 ),
                 SizedBox(height: 1.5.h),
-                BarGraphBoxes(monthInfo: monthInfo, perDollarWidth: perDollarWidth),
+                monthInfo.totalMoneyWidth == 0
+                    ? Text(
+                        "No data added. Add categories and budget periods in Settings, then set your budget.",
+                        style: Centre.listText.copyWith(fontSize: 14.5.sp, color: Colors.blueGrey),
+                      )
+                    : BarGraphBoxes(monthInfo: monthInfo, perDollarWidth: perDollarWidth),
               ],
             ),
           ),

@@ -127,7 +127,9 @@ class YearPickerMenuState extends State<YearPickerMenu> with SingleTickerProvide
                   children: [
                     BlocBuilder<SpendingOverviewBloc, SpendingOverviewState>(
                       builder: (_, state) {
-                        return Text((state as ListOverviewState).yearSelected.toString(), style: Centre.semiTitle2Text);
+                        return state is ListLoadingState
+                            ? CircularProgressIndicator()
+                            : Text((state as ListOverviewState).yearSelected.toString(), style: Centre.semiTitle2Text);
                       },
                     ),
                     SizedBox(width: 3.w),

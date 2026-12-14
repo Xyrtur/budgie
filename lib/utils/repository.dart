@@ -164,9 +164,13 @@ class BudgieDatabase extends _$BudgieDatabase {
       if (includeFixedCosts) {
         fixedCostsForMonth = [];
         for (final cost in fixedCostRows) {
+          totalExpenses += cost.amount;
+          totalLimit += cost.amount;
+
           if (cost.planningPeriodId == periodID) fixedCostsForMonth.add(cost);
         }
       }
+
       result.add(
         MonthTransactions(
           year: year,
@@ -627,7 +631,7 @@ class BudgieDatabase extends _$BudgieDatabase {
       final settings = await (select(appSettings)..where((s) => s.id.equals(1))).getSingle();
 
       await (update(appSettings)..where((t) => t.id.equals(1))).write(
-        AppSettingsCompanion(showSavingsToggled: Value(settings.showSavingsToggled)),
+        AppSettingsCompanion(showSavingsToggled: Value(!settings.showSavingsToggled)),
       );
     });
   }
@@ -639,7 +643,7 @@ class BudgieDatabase extends _$BudgieDatabase {
 
       await (update(
         appSettings,
-      )..where((t) => t.id.equals(1))).write(AppSettingsCompanion(warmModeToggled: Value(settings.warmModeToggled)));
+      )..where((t) => t.id.equals(1))).write(AppSettingsCompanion(warmModeToggled: Value(!settings.warmModeToggled)));
     });
   }
 
@@ -649,7 +653,7 @@ class BudgieDatabase extends _$BudgieDatabase {
       final settings = await (select(appSettings)..where((s) => s.id.equals(1))).getSingle();
 
       await (update(appSettings)..where((t) => t.id.equals(1))).write(
-        AppSettingsCompanion(includeFixedCosts: Value(settings.includeFixedCosts)),
+        AppSettingsCompanion(includeFixedCosts: Value(!settings.includeFixedCosts)),
       );
     });
   }

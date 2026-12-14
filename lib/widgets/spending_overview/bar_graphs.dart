@@ -1,8 +1,10 @@
 import 'dart:math';
 
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/models/transaction_models.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/repository.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sizer/sizer.dart';
@@ -23,10 +25,12 @@ class _BarGraphBoxesState extends State<BarGraphBoxes> with TickerProviderStateM
     vsync: this,
   );
   late final Animation<double> animation = CurvedAnimation(parent: controller, curve: Curves.fastLinearToSlowEaseIn);
+  late final includeFixedCosts;
 
   @override
   void initState() {
     super.initState();
+    includeFixedCosts = context.read<SettingsBloc>().state.appSetting.includeFixedCosts;
     controller.forward();
   }
 
@@ -51,17 +55,18 @@ class _BarGraphBoxesState extends State<BarGraphBoxes> with TickerProviderStateM
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              for (FixedCost fixedCost in widget.monthInfo.fixedCosts ?? [])
-                Container(
-                  height: 2.h,
-                  width: fixedCost.amount * widget.perDollarWidth,
-                  color: Color.fromARGB(
-                    255,
-                    Random(fixedCost.amount.toInt()).nextInt(156) + 50,
-                    Random(fixedCost.amount.toInt()).nextInt(156) + 50,
-                    Random(fixedCost.amount.toInt()).nextInt(156) + 50,
+              if (includeFixedCosts)
+                for (FixedCost fixedCost in widget.monthInfo.fixedCosts ?? [])
+                  Container(
+                    height: 2.h,
+                    width: fixedCost.amount * widget.perDollarWidth,
+                    color: Color.fromARGB(
+                      255,
+                      Random(fixedCost.amount.toInt()).nextInt(156) + 50,
+                      Random(fixedCost.amount.toInt()).nextInt(156) + 50,
+                      Random(fixedCost.amount.toInt()).nextInt(156) + 50,
+                    ),
                   ),
-                ),
 
               for (CategoryTransactions categoryInfo in widget.monthInfo.categories)
                 !categoryInfo.category.isExpense

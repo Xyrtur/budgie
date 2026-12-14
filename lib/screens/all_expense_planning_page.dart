@@ -72,7 +72,7 @@ class AllExpensePlanningPage extends StatelessWidget {
                                     turns: (state as AllPlansLoaded).isAscending ? 0 : 0.5,
                                     duration: const Duration(milliseconds: 300),
                                     curve: Curves.easeInOut,
-                                    child: Icon(Icons.arrow_upward, size: 6.w, color: Centre.primaryColor),
+                                    child: Icon(Icons.arrow_upward, size: 5.w, color: Centre.primaryColor),
                                   ),
                                 ),
                               ),
@@ -81,7 +81,7 @@ class AllExpensePlanningPage extends StatelessWidget {
                         ],
                       ),
                       Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
+                        padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
                         child: Divider(),
                       ),
                       Expanded(

@@ -32,178 +32,192 @@ class BudgetPlanningPage extends StatelessWidget {
               resizeToAvoidBottomInset: true,
               backgroundColor: Centre.bgColor,
               body: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    SizedBox(height: 3.h),
-                    Text("Budget Planning Period", style: Centre.titleText),
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
-                      child: Divider(),
-                    ),
-
-                    BlocBuilder<BudgetSettingsBloc, BudgetSettingsState>(
-                      buildWhen: (previous, current) => current is BudgetPeriodOpened,
-                      builder: (_, budgetPeriodState) {
-                        return DateRangeDropDownMenu(
-                          initialDateSelected: (budgetPeriodState as BudgetPeriodOpened).periodInfo.info,
-                          availablePeriods: budgetPeriodState.availablePeriods,
-                        );
-                      },
-                    ),
-
-                    SizedBox(height: 2.h),
-                    Align(
-                      alignment: Alignment.center,
-                      child: Container(
-                        padding: EdgeInsets.all(2.w),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Centre.accentColor),
-                          borderRadius: BorderRadius.circular(4),
+                child: BlocBuilder<BudgetSettingsBloc, BudgetSettingsState>(
+                  buildWhen: (previous, current) => current is BudgetPeriodOpened || current is NoBudgetsAvailable,
+                  builder: (_, budgetPeriodState) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        SizedBox(height: 3.h),
+                        Text("Budget Planning Period", style: Centre.titleText),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
+                          child: Divider(),
                         ),
-                        child: BlocBuilder<LiveBudgetTotalTrackerCubit, double>(
-                          builder: (_, currentBudget) {
-                            return Text("Monthly Budget: ${currentBudget.toStringAsFixed(2)}");
-                          },
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: 2.h),
-                    Container(
-                      width: 70.w,
 
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Centre.offWhite),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Column(
-                        children: [
+                        if (budgetPeriodState is NoBudgetsAvailable)
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                            child: Text(
+                              "No budget periods have been set. Go to Settings to create a budget period.",
+                              style: Centre.semiTitleText.copyWith(color: const Color.fromARGB(255, 150, 150, 150)),
+                              textAlign: TextAlign.center,
+                            ),
+                          )
+                        else ...[
+                          DateRangeDropDownMenu(
+                            initialDateSelected: (budgetPeriodState as BudgetPeriodOpened).periodInfo.info,
+                            availablePeriods: budgetPeriodState.availablePeriods,
+                          ),
+
                           SizedBox(height: 2.h),
-                          Text("Fixed Costs", style: Centre.semiTitleText),
+                          Align(
+                            alignment: Alignment.center,
+                            child: Container(
+                              padding: EdgeInsets.all(2.w),
+                              decoration: BoxDecoration(
+                                border: Border.all(color: Centre.accentColor),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: BlocBuilder<LiveBudgetTotalTrackerCubit, double>(
+                                builder: (_, currentBudget) {
+                                  return Text("Monthly Budget: ${currentBudget.toStringAsFixed(2)}");
+                                },
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: 2.h),
+                          Container(
+                            width: 70.w,
 
-                          BlocBuilder<FixedLabelsAndCostsCubit, List<String>>(
-                            builder: (_, labelsCostsText) {
-                              return BlocBuilder<FixedCostFieldKeysCubit, List<GlobalKey<FixedFormFieldRowState>>>(
-                                builder: (_, fixedCostKeys) {
-                                  List<Widget> fieldRows = [];
-                                  for (int i = 0; i < fixedCostKeys.length; i++) {
-                                    fieldRows.add(
-                                      FixedFormFieldRow(
-                                        key: fixedCostKeys[i],
-                                        labelText: labelsCostsText[i * 2],
-                                        costText: labelsCostsText[i * 2 + 1],
-                                        index: i,
+                            decoration: BoxDecoration(
+                              border: Border.all(color: Centre.offWhite),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Column(
+                              children: [
+                                SizedBox(height: 2.h),
+                                Text("Fixed Costs", style: Centre.semiTitleText),
+
+                                BlocBuilder<FixedLabelsAndCostsCubit, List<String>>(
+                                  builder: (_, labelsCostsText) {
+                                    return BlocBuilder<
+                                      FixedCostFieldKeysCubit,
+                                      List<GlobalKey<FixedFormFieldRowState>>
+                                    >(
+                                      builder: (_, fixedCostKeys) {
+                                        List<Widget> fieldRows = [];
+                                        for (int i = 0; i < fixedCostKeys.length; i++) {
+                                          fieldRows.add(
+                                            FixedFormFieldRow(
+                                              key: fixedCostKeys[i],
+                                              labelText: labelsCostsText[i * 2],
+                                              costText: labelsCostsText[i * 2 + 1],
+                                              index: i,
+                                            ),
+                                          );
+                                        }
+
+                                        return Column(mainAxisSize: MainAxisSize.min, children: fieldRows);
+                                      },
+                                    );
+                                  },
+                                ),
+                                SizedBox(height: 2.h),
+                                CustomIconButton(
+                                  onTap: () {
+                                    context.read<FixedCostFieldKeysCubit>().add();
+                                    context.read<FixedLabelsAndCostsCubit>().add();
+                                  },
+                                  child: Icon(Icons.add, size: 6.w, color: Centre.primaryColor),
+                                ),
+                                SizedBox(height: 2.h),
+                              ],
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+
+                          Text("Category Limits", style: Centre.titleText),
+                          SizedBox(height: 3.h),
+                          BlocConsumer<BudgetSettingsBloc, BudgetSettingsState>(
+                            listener: (context, state) {
+                              if (state is BudgetPeriodOpened) {
+                                periodInfo = state.periodInfo.info;
+                              }
+                              if (state is BudgetPeriodSaving) {
+                                List<FixedCostLimit> newFixedCosts = [];
+                                List<CategoryLimit> newCategoryLimits = [];
+
+                                List<GlobalKey<FixedFormFieldRowState>> fixedRowKeys = context
+                                    .read<FixedCostFieldKeysCubit>()
+                                    .state;
+                                List<GlobalKey<CategoryBoxState>> categoryBoxKeys = context
+                                    .read<CategoryBoxKeysCubit>()
+                                    .state;
+
+                                for (final key in fixedRowKeys) {
+                                  if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(key.currentState!.costController.text)) {
+                                    //TODO: send a toast
+                                  } else {
+                                    newFixedCosts.add(
+                                      FixedCostLimit(
+                                        name: key.currentState!.labelController.text,
+                                        limit: (double.parse(key.currentState!.costController.text) * 100).round(),
                                       ),
                                     );
                                   }
+                                }
 
-                                  return Column(mainAxisSize: MainAxisSize.min, children: fieldRows);
+                                for (final key in categoryBoxKeys) {
+                                  if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(key.currentState!.controller.text)) {
+                                    //TODO: send a toast
+                                  } else {
+                                    final categoryInfo = key.currentState!.widget.categoryLimitInfo;
+                                    newCategoryLimits.add(
+                                      CategoryLimit(
+                                        categoryBudgetLimitId: categoryInfo.categoryBudgetLimitId,
+                                        name: categoryInfo.name,
+                                        color: categoryInfo.color,
+                                        limit: (double.parse(key.currentState!.controller.text) * 100).round(),
+                                        isArchived: categoryInfo.isArchived,
+                                      ),
+                                    );
+                                  }
+                                }
+
+                                context.read<BudgetSettingsBloc>().add(
+                                  BudgetInfoActualSave(
+                                    BudgetPeriodInfo(
+                                      info: periodInfo,
+                                      fixedCostLimits: newFixedCosts,
+                                      categoryLimitCosts: newCategoryLimits,
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                            buildWhen: (previous, current) => current is BudgetPeriodOpened,
+                            builder: (_, budgetSettingsState) {
+                              return BlocBuilder<CategoryBoxKeysCubit, List<GlobalKey<CategoryBoxState>>>(
+                                builder: (_, categoryBoxKeys) {
+                                  return BlocBuilder<CategoryBoxTextsCubit, Map<String, String>>(
+                                    builder: (_, categoryBoxTexts) {
+                                      final periodInfo = (budgetSettingsState as BudgetPeriodOpened).periodInfo;
+
+                                      return Wrap(
+                                        alignment: WrapAlignment.center,
+                                        crossAxisAlignment: WrapCrossAlignment.center,
+                                        spacing: 3.w,
+                                        runSpacing: 5.h,
+                                        children: [
+                                          for (int i = 0; i < periodInfo.categoryLimitCosts.length; i++)
+                                            CategoryBox(
+                                              textFieldKey: categoryBoxKeys[i],
+                                              categoryLimitInfo: periodInfo.categoryLimitCosts[i],
+                                            ),
+                                        ],
+                                      );
+                                    },
+                                  );
                                 },
                               );
                             },
                           ),
-                          SizedBox(height: 2.h),
-                          CustomIconButton(
-                            onTap: () {
-                              context.read<FixedCostFieldKeysCubit>().add();
-                              context.read<FixedLabelsAndCostsCubit>().add();
-                            },
-                            child: Icon(Icons.add, size: 6.w, color: Centre.primaryColor),
-                          ),
-                          SizedBox(height: 2.h),
+                          SizedBox(height: MediaQuery.of(context).viewInsets.bottom > 0 ? 2.h : 18.h),
                         ],
-                      ),
-                    ),
-                    SizedBox(height: 4.h),
-
-                    Text("Category Limits", style: Centre.titleText),
-                    SizedBox(height: 3.h),
-                    BlocConsumer<BudgetSettingsBloc, BudgetSettingsState>(
-                      listener: (context, state) {
-                        if (state is BudgetPeriodOpened) {
-                          periodInfo = state.periodInfo.info;
-                        }
-                        if (state is BudgetPeriodSaving) {
-                          List<FixedCostLimit> newFixedCosts = [];
-                          List<CategoryLimit> newCategoryLimits = [];
-
-                          List<GlobalKey<FixedFormFieldRowState>> fixedRowKeys = context
-                              .read<FixedCostFieldKeysCubit>()
-                              .state;
-                          List<GlobalKey<CategoryBoxState>> categoryBoxKeys = context
-                              .read<CategoryBoxKeysCubit>()
-                              .state;
-
-                          for (final key in fixedRowKeys) {
-                            if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(key.currentState!.costController.text)) {
-                              //TODO: send a toast
-                            } else {
-                              newFixedCosts.add(
-                                FixedCostLimit(
-                                  name: key.currentState!.labelController.text,
-                                  limit: (double.parse(key.currentState!.costController.text) * 100).round(),
-                                ),
-                              );
-                            }
-                          }
-
-                          for (final key in categoryBoxKeys) {
-                            if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(key.currentState!.controller.text)) {
-                              //TODO: send a toast
-                            } else {
-                              final categoryInfo = key.currentState!.widget.categoryLimitInfo;
-                              newCategoryLimits.add(
-                                CategoryLimit(
-                                  categoryBudgetLimitId: categoryInfo.categoryBudgetLimitId,
-                                  name: categoryInfo.name,
-                                  color: categoryInfo.color,
-                                  limit: (double.parse(key.currentState!.controller.text) * 100).round(),
-                                  isArchived: categoryInfo.isArchived,
-                                ),
-                              );
-                            }
-                          }
-
-                          context.read<BudgetSettingsBloc>().add(
-                            BudgetInfoActualSave(
-                              BudgetPeriodInfo(
-                                info: periodInfo,
-                                fixedCostLimits: newFixedCosts,
-                                categoryLimitCosts: newCategoryLimits,
-                              ),
-                            ),
-                          );
-                        }
-                      },
-                      buildWhen: (previous, current) => current is BudgetPeriodOpened,
-                      builder: (_, budgetSettingsState) {
-                        return BlocBuilder<CategoryBoxKeysCubit, List<GlobalKey<CategoryBoxState>>>(
-                          builder: (_, categoryBoxKeys) {
-                            return BlocBuilder<CategoryBoxTextsCubit, Map<String, String>>(
-                              builder: (_, categoryBoxTexts) {
-                                final periodInfo = (budgetSettingsState as BudgetPeriodOpened).periodInfo;
-
-                                return Wrap(
-                                  alignment: WrapAlignment.center,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  spacing: 3.w,
-                                  runSpacing: 5.h,
-                                  children: [
-                                    for (int i = 0; i < periodInfo.categoryLimitCosts.length; i++)
-                                      CategoryBox(
-                                        textFieldKey: categoryBoxKeys[i],
-                                        categoryLimitInfo: periodInfo.categoryLimitCosts[i],
-                                      ),
-                                  ],
-                                );
-                              },
-                            );
-                          },
-                        );
-                      },
-                    ),
-                    SizedBox(height: MediaQuery.of(context).viewInsets.bottom > 0 ? 2.h : 18.h),
-                  ],
+                      ],
+                    );
+                  },
                 ),
               ),
             ),

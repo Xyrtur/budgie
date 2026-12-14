@@ -40,6 +40,8 @@ class BudgetPeriodLoading extends BudgetSettingsState {}
 
 class BudgetPeriodSaving extends BudgetSettingsState {}
 
+class NoBudgetsAvailable extends BudgetSettingsState {}
+
 class BudgetPeriodOpened extends BudgetSettingsState {
   final List<BudgetPeriod> availablePeriods;
   final BudgetPeriodInfo periodInfo;
@@ -56,10 +58,14 @@ class BudgetSettingsBloc extends Bloc<BudgetSettingsEvent, BudgetSettingsState> 
   BudgetSettingsBloc({required this.db}) : super(BudgetPeriodLoading()) {
     on<BudgetSettingsRefresh>((event, emit) async {
       availablePeriods = await db.fetchAllBudgetPeriods();
-      final initialPeriod = await db.getBudgetPeriodForToday();
-      final initialPeriodInfo = await db.getBudgetPeriodInfo(initialPeriod?.id ?? availablePeriods.first.id);
+      if (availablePeriods.isEmpty) {
+        emit(NoBudgetsAvailable());
+      } else {
+        final initialPeriod = await db.getBudgetPeriodForToday();
+        final initialPeriodInfo = await db.getBudgetPeriodInfo(initialPeriod?.id ?? availablePeriods.first.id);
 
-      emit(BudgetPeriodOpened(initialPeriodInfo, availablePeriods));
+        emit(BudgetPeriodOpened(initialPeriodInfo, availablePeriods));
+      }
     });
 
     on<DateRangeChanged>((event, emit) async {

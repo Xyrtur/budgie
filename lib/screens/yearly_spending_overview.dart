@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
 
-import 'package:budgie/blocs/cubits.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/widgets/barrels/spending_overview_barrel.dart';
 
@@ -55,6 +54,7 @@ class _SpendingOverviewPageState extends State<SpendingOverviewPage> with Ticker
                           enabled: isPortrait,
                           child: state is ListOverviewState
                               ? Column(
+                                  mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
                                     SizedBox(height: 2.h),

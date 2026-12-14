@@ -258,7 +258,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
 
     on<ShowSavingsToggled>((event, emit) async {
       await db.toggleShowSavings();
-      refreshAppSettings(emit);
+      await refreshAppSettings(emit);
     });
 
     on<IncludeFixedCostsToggled>((event, emit) async {

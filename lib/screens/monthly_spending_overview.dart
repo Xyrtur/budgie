@@ -88,6 +88,14 @@ class MonthlySpendingOverview extends StatelessWidget {
 
                     SizedBox(height: 3.h),
 
+                    Padding(
+                      padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
+                      child: Text(
+                        "\$${(monthInfo.totalLimit - monthInfo.totalExpenses).clamp(0, double.infinity).toStringAsFixed(2)}remaining",
+                        style: Centre.listText.copyWith(fontSize: 14.5.sp, color: Colors.lightGreen),
+                      ),
+                    ),
+
                     Divider(thickness: 0.1.h, color: Colors.white),
                   ],
                 ),

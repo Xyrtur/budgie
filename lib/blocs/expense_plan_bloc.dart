@@ -83,7 +83,7 @@ class AllPlansLoaded extends ExpensePlanState {
   const AllPlansLoaded(this.plansList, this.isAscending);
 
   @override
-  List<Object> get props => [plansList];
+  List<Object> get props => [plansList, isAscending];
 }
 
 class ExpensePlanOpened extends ExpensePlanState {

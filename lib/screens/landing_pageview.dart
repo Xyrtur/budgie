@@ -236,6 +236,10 @@ class _LandingPageViewState extends State<LandingPageView> {
               providers: [
                 BlocProvider<LiveBudgetTotalTrackerCubit>(
                   create: (context) {
+                    if (context.read<BudgetSettingsBloc>().state is NoBudgetsAvailable) {
+                      return LiveBudgetTotalTrackerCubit(0);
+                    }
+
                     final periodInfo = (context.read<BudgetSettingsBloc>().state as BudgetPeriodOpened).periodInfo;
                     double startingTotal = 0;
                     for (FixedCostLimit fixedCost in periodInfo.fixedCostLimits) {
@@ -249,6 +253,10 @@ class _LandingPageViewState extends State<LandingPageView> {
                 ),
                 BlocProvider<FixedCostFieldKeysCubit>(
                   create: (context) {
+                    if (context.read<BudgetSettingsBloc>().state is NoBudgetsAvailable) {
+                      return FixedCostFieldKeysCubit([]);
+                    }
+
                     final periodInfo = (context.read<BudgetSettingsBloc>().state as BudgetPeriodOpened).periodInfo;
                     List<GlobalKey<FixedFormFieldRowState>> newList = [];
                     for (int i = 0; i < periodInfo.fixedCostLimits.length; i++) {
@@ -259,6 +267,10 @@ class _LandingPageViewState extends State<LandingPageView> {
                 ),
                 BlocProvider<FixedLabelsAndCostsCubit>(
                   create: (context) {
+                    if (context.read<BudgetSettingsBloc>().state is NoBudgetsAvailable) {
+                      return FixedLabelsAndCostsCubit([]);
+                    }
+
                     final periodInfo = (context.read<BudgetSettingsBloc>().state as BudgetPeriodOpened).periodInfo;
                     List<String> newList = [];
                     for (FixedCostLimit fixedCost in periodInfo.fixedCostLimits) {
@@ -270,6 +282,8 @@ class _LandingPageViewState extends State<LandingPageView> {
                 ),
                 BlocProvider<CategoryBoxKeysCubit>(
                   create: (context) {
+                    if (context.read<BudgetSettingsBloc>().state is NoBudgetsAvailable) return CategoryBoxKeysCubit([]);
+
                     final periodInfo = (context.read<BudgetSettingsBloc>().state as BudgetPeriodOpened).periodInfo;
                     List<GlobalKey<CategoryBoxState>> newList = [];
 
@@ -281,6 +295,10 @@ class _LandingPageViewState extends State<LandingPageView> {
                 ),
                 BlocProvider<CategoryBoxTextsCubit>(
                   create: (context) {
+                    if (context.read<BudgetSettingsBloc>().state is NoBudgetsAvailable) {
+                      return CategoryBoxTextsCubit({});
+                    }
+
                     final periodInfo = (context.read<BudgetSettingsBloc>().state as BudgetPeriodOpened).periodInfo;
                     Map<String, String> newMap = {};
                     for (CategoryLimit categoryLimit in periodInfo.categoryLimitCosts) {
