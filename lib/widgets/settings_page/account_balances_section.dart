@@ -339,7 +339,7 @@ class _EditingSavingsTextFieldState extends State<EditingSavingsTextField> {
               ? null
               : Text('\$ ', style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 14)),
           prefixIconConstraints: widget.existingAccountNames != null ? null : BoxConstraints(minWidth: 0, minHeight: 0),
-          errorStyle: TextStyle(height: 1, fontSize: 13.5.sp),
+          errorStyle: Centre.listText.copyWith(fontSize: 14.sp, color: Centre.errorColor),
           isDense: true,
           errorMaxLines: 2,
         ),

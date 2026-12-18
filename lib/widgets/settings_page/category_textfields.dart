@@ -69,7 +69,7 @@ class _CategoryTextFieldState extends State<CategoryTextField> {
         },
         style: Centre.listText,
         decoration: InputDecoration(
-          errorStyle: const TextStyle(height: 0.5),
+          errorStyle: Centre.listText.copyWith(fontSize: 14.sp, color: Centre.errorColor),
           hintText: "Category name",
           hintStyle: Centre.listText.copyWith(color: Colors.blueGrey),
           isDense: true,
@@ -131,7 +131,7 @@ class _AddCategoryTextFieldState extends State<AddCategoryTextField> {
                 },
                 style: Centre.listText,
                 decoration: InputDecoration(
-                  errorStyle: const TextStyle(height: 0.5),
+                  errorStyle: Centre.listText.copyWith(fontSize: 14.sp, color: Centre.errorColor),
                   hintText: "Category name",
                   hintStyle: Centre.listText.copyWith(color: Colors.blueGrey),
                   isDense: true,

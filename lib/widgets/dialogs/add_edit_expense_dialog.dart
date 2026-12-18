@@ -30,7 +30,7 @@ class AddEditExpenseDialog extends StatelessWidget {
   final TextEditingController nameController = TextEditingController();
   late final TextEditingController amountController = TextEditingController();
   final ScrollController scrollController = ScrollController();
-  final ValueNotifier<DateTime?> dateResult = ValueNotifier<DateTime?>(null);
+  final ValueNotifier<List<DateTime?>> dateResult = ValueNotifier<List<DateTime?>>([]);
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +38,7 @@ class AddEditExpenseDialog extends StatelessWidget {
     amountController.text = editingExpense == null ? "" : (editingExpense!.value / 100).toStringAsFixed(2);
 
     dateResult.addListener(() {
-      context.read<DatesSelectedCubit>().updateSingle(date: dateResult.value!);
+      context.read<DatesSelectedCubit>().updateSingle(date: dateResult.value.first!);
     });
 
     return AlertDialog(
@@ -120,9 +120,10 @@ class AddEditExpenseDialog extends StatelessWidget {
                               scrollDirection: Axis.horizontal,
                               child: BlocBuilder<IsIncomeToggleCubit, bool>(
                                 builder: (_, isIncome) {
-                                  return BlocBuilder<AddExpenseCategoryBtnsCubit, int?>(
+                                  return BlocBuilder<AddExpenseCategoryBtnsCubit, int>(
                                     builder: (_, categorySelected) {
                                       return Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
                                         children: [
                                           for (Category category in isIncome ? incomeCategories : expenseCategories)
                                             GestureDetector(
@@ -139,12 +140,7 @@ class AddEditExpenseDialog extends StatelessWidget {
                                                       ? Border.all(color: Color(category.color))
                                                       : null,
                                                 ),
-                                                child: Column(
-                                                  children: [
-                                                    Text(category.toString()),
-                                                    Icon(Icons.ac_unit_sharp, size: 5.w, color: Color(category.color)),
-                                                  ],
-                                                ),
+                                                child: Text(category.name.toString()),
                                               ),
                                             ),
                                         ],
@@ -165,7 +161,7 @@ class AddEditExpenseDialog extends StatelessWidget {
                               SizedBox(width: 3.w),
 
                               SizedBox(
-                                width: 20.w,
+                                width: 23.w,
                                 child: DialogInfoTextField(isName: false, controller: amountController),
                               ),
                             ],
@@ -180,6 +176,11 @@ class AddEditExpenseDialog extends StatelessWidget {
                               GestureDetector(
                                 onTap: () {
                                   context.read<IsIncomeToggleCubit>().toggle();
+                                  context.read<AddExpenseCategoryBtnsCubit>().update(
+                                    id: context.read<IsIncomeToggleCubit>().state
+                                        ? incomeCategories.first.id
+                                        : expenseCategories.first.id,
+                                  );
                                 },
                                 child: Container(
                                   decoration: BoxDecoration(
@@ -276,23 +277,24 @@ class AddEditExpenseDialog extends StatelessWidget {
                                       SizedBox(width: 3.w),
                                       CustomIconButton(
                                         onTap: () {
-                                          // TODO: use formkey to validate
-                                          // Also validate that a category was chosen
-                                          context.read<SpendingOverviewBloc>().add(
-                                            TxnAddEdit(
-                                              txn: TransactionsCompanion(
-                                                id: editingExpense == null
-                                                    ? const Value.absent()
-                                                    : Value(editingExpense!.id),
-                                                title: Value(nameController.text),
-                                                value: Value(int.parse(amountController.text)),
-                                                categoryId: Value(
-                                                  context.read<AddExpenseCategoryBtnsCubit>().categoryId!,
+                                          if (formKey.currentState!.validate()) {
+                                            context.read<SpendingOverviewBloc>().add(
+                                              TxnAddEdit(
+                                                txn: TransactionsCompanion(
+                                                  id: editingExpense == null
+                                                      ? const Value.absent()
+                                                      : Value(editingExpense!.id),
+                                                  title: Value(nameController.text),
+                                                  value: Value((double.parse(amountController.text) * 100).round()),
+                                                  categoryId: Value(
+                                                    context.read<AddExpenseCategoryBtnsCubit>().categoryId,
+                                                  ),
+                                                  date: Value(context.read<DatesSelectedCubit>().dates.first!),
                                                 ),
-                                                date: Value(context.read<DatesSelectedCubit>().dates.first!),
                                               ),
-                                            ),
-                                          );
+                                            );
+                                            Navigator.pop(context);
+                                          }
                                         },
                                         child: Icon(Icons.check, size: 6.w, color: Centre.primaryColor),
                                       ),

@@ -155,14 +155,16 @@ class _LandingPageViewState extends State<LandingPageView> {
                                         showDialog(
                                           context: context,
                                           builder: (BuildContext dialogContext) {
-                                            context.read<BudgieDatabase>().fetchCategories().then((value) {});
                                             return MultiBlocProvider(
                                               providers: [
                                                 BlocProvider<AddExpenseCategoryBtnsCubit>(
-                                                  create: (context) => AddExpenseCategoryBtnsCubit(null),
+                                                  create: (context) =>
+                                                      AddExpenseCategoryBtnsCubit(expenseCategories.first.id),
                                                 ),
                                                 BlocProvider<DatesSelectedCubit>(
-                                                  create: (context) => DatesSelectedCubit(),
+                                                  create: (context) => DatesSelectedCubit(
+                                                    dates: [DateTime(DateTime.now().year, DateTime.now().month, 1)],
+                                                  ),
                                                 ),
                                                 BlocProvider<IsIncomeToggleCubit>(
                                                   create: (context) => IsIncomeToggleCubit(),

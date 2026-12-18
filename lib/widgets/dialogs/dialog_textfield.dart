@@ -1,5 +1,6 @@
 import 'package:budgie/utils/centre.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sizer/sizer.dart';
 
 class DialogInfoTextField extends StatefulWidget {
   // It's either name or amount
@@ -23,7 +24,8 @@ class DialogInfoTextFieldState extends State<DialogInfoTextField> {
           return 'Can\'t be empty';
         } else if (text.length > 100) {
           return 'Too long';
-        } else if (!widget.isName && double.tryParse(text) == null && RegExp(r'^\d+(?:\.\d{1,2})?$').hasMatch(text)) {
+        } else if (!widget.isName &&
+            (double.tryParse(text) == null || !RegExp(r'^\d+(?:\.\d{1,2})?$').hasMatch(text))) {
           return 'Enter a number with max two decimal places';
         }
         return null;
@@ -36,7 +38,7 @@ class DialogInfoTextFieldState extends State<DialogInfoTextField> {
             ? null
             : Text('\$ ', style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 14)),
         prefixIconConstraints: widget.isName ? null : BoxConstraints(minWidth: 0, minHeight: 0),
-        errorStyle: TextStyle(height: 0.5),
+        errorStyle: Centre.listText.copyWith(fontSize: 14.sp, color: Centre.errorColor),
 
         hintText: widget.isName ? "Expense name" : "123.45",
         hintStyle: widget.isName

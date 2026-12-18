@@ -162,9 +162,9 @@ class CategoryBoxTextsCubit extends Cubit<Map<String, String>> {
   }
 }
 
-class AddExpenseCategoryBtnsCubit extends Cubit<int?> {
-  final int? categoryId;
-  AddExpenseCategoryBtnsCubit(this.categoryId) : super(null);
+class AddExpenseCategoryBtnsCubit extends Cubit<int> {
+  final int categoryId;
+  AddExpenseCategoryBtnsCubit(this.categoryId) : super(categoryId);
 
   void update({required int id}) {
     emit(id);

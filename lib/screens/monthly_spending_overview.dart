@@ -42,8 +42,13 @@ class MonthlySpendingOverview extends StatelessWidget {
               builder: (BuildContext dialogContext) {
                 return MultiBlocProvider(
                   providers: [
-                    BlocProvider<AddExpenseCategoryBtnsCubit>(create: (context) => AddExpenseCategoryBtnsCubit(null)),
-                    BlocProvider<DatesSelectedCubit>(create: (context) => DatesSelectedCubit()),
+                    BlocProvider<AddExpenseCategoryBtnsCubit>(
+                      create: (context) => AddExpenseCategoryBtnsCubit(expenseCategories.first.id),
+                    ),
+                    BlocProvider<DatesSelectedCubit>(
+                      create: (context) =>
+                          DatesSelectedCubit(dates: [DateTime(DateTime.now().year, DateTime.now().month, 1)]),
+                    ),
                     BlocProvider<IsIncomeToggleCubit>(create: (context) => IsIncomeToggleCubit()),
                     BlocProvider<SettingsBloc>.value(value: context.read<SettingsBloc>()),
                     BlocProvider<SpendingOverviewBloc>.value(value: context.read<SpendingOverviewBloc>()),
@@ -77,21 +82,30 @@ class MonthlySpendingOverview extends StatelessWidget {
                         Text(DateFormat('MMMM').format(DateTime(2000, monthInfo.month)), style: Centre.titleText),
 
                         Text(
-                          "\$${monthInfo.totalExpenses / 100} of \$${monthInfo.totalLimit / 100}",
+                          "\$${(monthInfo.totalExpenses / 100).toStringAsFixed(2)} of \$${(monthInfo.totalLimit / 100).toStringAsFixed(2)}",
                           style: Centre.semiTitleText,
                         ),
                       ],
                     ),
                     SizedBox(height: 2.5.h),
 
-                    BarGraphBoxes(monthInfo: monthInfo, perDollarWidth: perDollarWidth),
+                    monthInfo.categories.isEmpty && (monthInfo.fixedCosts?.isEmpty ?? true)
+                        ? Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
+                            child: Text(
+                              "No budget has been created for this month. No transactions have been recorded for this month.",
+                              style: Centre.listText.copyWith(color: const Color.fromARGB(255, 150, 150, 150)),
+                              textAlign: TextAlign.center,
+                            ),
+                          )
+                        : BarGraphBoxes(monthInfo: monthInfo, perDollarWidth: perDollarWidth),
 
                     SizedBox(height: 3.h),
 
                     Padding(
                       padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
                       child: Text(
-                        "\$${(monthInfo.totalLimit - monthInfo.totalExpenses).clamp(0, double.infinity).toStringAsFixed(2)}remaining",
+                        "\$${(monthInfo.totalLimit - monthInfo.totalExpenses).clamp(0, double.infinity).toStringAsFixed(2)} remaining",
                         style: Centre.listText.copyWith(fontSize: 14.5.sp, color: Colors.lightGreen),
                       ),
                     ),
@@ -152,6 +166,15 @@ class MonthlySpendingOverview extends StatelessWidget {
                           spacing: 3.w,
                           runSpacing: 0.4.h,
                           children: [
+                            if (monthInfo.categories.where((cat) => !cat.category.isExpense).toList().isEmpty)
+                              Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
+                                child: Text(
+                                  "No income logged this month.",
+                                  style: Centre.listText.copyWith(color: const Color.fromARGB(255, 150, 150, 150)),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
                             for (CategoryTransactions categoryTransactions in monthInfo.categories)
                               if (!categoryTransactions.category.isExpense)
                                 for (Transaction txn in categoryTransactions.transactions)
@@ -183,7 +206,15 @@ class MonthlySpendingOverview extends StatelessWidget {
                       ),
                     ),
                     SizedBox(height: 2.h),
-
+                    if (monthInfo.categories.where((cat) => cat.category.isExpense).toList().isEmpty)
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
+                        child: Text(
+                          "No expenses logged this month.",
+                          style: Centre.listText.copyWith(color: const Color.fromARGB(255, 150, 150, 150)),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
                     StaggeredGridView.countBuilder(
                       shrinkWrap: true,
                       crossAxisCount: 2,

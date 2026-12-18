@@ -55,6 +55,9 @@ class CustomMonthPickerState extends State<CustomMonthPicker> {
                         height: 30.h,
                         child: MonthPicker.single(
                           datePickerStyles: DatePickerStyles(
+                            currentDateStyle: Centre.semiTitle2Text.copyWith(color: Centre.accentColor),
+                            displayedPeriodTitle: Centre.semiTitle2Text,
+                            defaultDateTextStyle: Centre.semiTitle2Text,
                             selectedDateStyle: Centre.semiTitle2Text,
                             selectedSingleDateDecoration: BoxDecoration(
                               color: Colors.transparent,
@@ -82,7 +85,7 @@ class CustomMonthPickerState extends State<CustomMonthPicker> {
                             },
                             child: Padding(
                               padding: EdgeInsets.symmetric(horizontal: 3.w),
-                              child: Text("CANCEL"),
+                              child: Text("CANCEL", style: Centre.semiTitle2Text.copyWith(color: Centre.primaryColor)),
                             ),
                           ),
                           widget.isEndDate ?? false
@@ -92,7 +95,10 @@ class CustomMonthPickerState extends State<CustomMonthPicker> {
                                   },
                                   child: Padding(
                                     padding: EdgeInsets.symmetric(horizontal: 3.w),
-                                    child: Text("CURRENT"),
+                                    child: Text(
+                                      "CURRENT",
+                                      style: Centre.semiTitle2Text.copyWith(color: Centre.primaryColor),
+                                    ),
                                   ),
                                 )
                               : SizedBox(),
@@ -102,7 +108,7 @@ class CustomMonthPickerState extends State<CustomMonthPicker> {
                             },
                             child: Padding(
                               padding: EdgeInsets.symmetric(horizontal: 3.w),
-                              child: Text("OK"),
+                              child: Text("OK", style: Centre.semiTitle2Text.copyWith(color: Centre.primaryColor)),
                             ),
                           ),
                         ],

@@ -16,6 +16,7 @@ class Centre {
   static Color scrollTrackColor = const Color(0xff0D0E1A);
   static Color offWhite = const Color(0xFFF5F3F0);
   static Color buttonBorderColor = const Color(0xFF363B56);
+  static Color errorColor = const Color.fromARGB(255, 215, 65, 90);
 
   static const List<Color> colors = [
     Color(0xffffa69e),

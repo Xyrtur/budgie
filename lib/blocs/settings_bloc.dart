@@ -213,47 +213,47 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
 
     on<AddEditCategory>((event, emit) async {
       await db.addEditCategory(event.category);
-      refreshCategories(emit);
+      await refreshCategories(emit);
     });
 
     on<DeleteCategory>((event, emit) async {
       await db.deleteCategory(event.id, event.transferToCategoryId);
-      refreshCategories(emit);
+      await refreshCategories(emit);
     });
 
     on<CategoriesReorder>((event, emit) async {
       await db.reorderCategories(event.reorderedList);
-      refreshCategories(emit);
+      await refreshCategories(emit);
     });
 
     on<AddEditPeriod>((event, emit) async {
       await db.addEditBudgetPeriod(event.period);
-      refreshPeriods(emit);
+      await refreshPeriods(emit);
     });
 
     on<DeletePeriod>((event, emit) async {
       await db.deleteBudgetPeriod(event.id);
-      refreshPeriods(emit);
+      await refreshPeriods(emit);
     });
 
     on<AddEditAccount>((event, emit) async {
       await db.addEditAccount(event.account);
-      refreshAccounts(emit);
+      await refreshAccounts(emit);
     });
 
     on<DeleteAccount>((event, emit) async {
       await db.deleteAccount(event.id);
-      refreshAccounts(emit);
+      await refreshAccounts(emit);
     });
 
     on<AccountsReorder>((event, emit) async {
       await db.reorderAccounts(event.accounts);
-      refreshAccounts(emit);
+      await refreshAccounts(emit);
     });
 
     on<ExpenseAccountToggled>((event, emit) async {
       await db.toggleExpenseAccount(event.accountId);
-      refreshAccounts(emit);
+      await refreshAccounts(emit);
     });
 
     on<ShowSavingsToggled>((event, emit) async {
@@ -263,12 +263,12 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
 
     on<IncludeFixedCostsToggled>((event, emit) async {
       await db.includeFixedCosts();
-      refreshAppSettings(emit);
+      await refreshAppSettings(emit);
     });
 
     on<WarmModeToggled>((event, emit) async {
       await db.toggleWarmMode();
-      refreshAppSettings(emit);
+      await refreshAppSettings(emit);
     });
 
     add(SettingsInitiate());
