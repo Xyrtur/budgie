@@ -1,9 +1,11 @@
 import 'package:budgie/blocs/settings_bloc.dart';
+import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/models/transaction_models.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/screens/monthly_spending_overview.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/datetime_ext.dart';
+import 'package:budgie/utils/repository.dart';
 import 'package:budgie/widgets/spending_overview/bar_graphs.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -40,11 +42,17 @@ class MonthTile extends StatelessWidget {
           onTap: () async {
             await Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => BlocProvider.value(
-                  value: context.read<SettingsBloc>(),
-                  child: ConditionalWarmFilter(
-                    enabled: context.read<SettingsBloc>().state.appSetting.warmModeToggled,
-                    child: MonthlySpendingOverview(monthInfo: monthInfo, perDollarWidth: perDollarWidth),
+                builder: (_) => RepositoryProvider<BudgieDatabase>.value(
+                  value: context.read<BudgieDatabase>(),
+                  child: MultiBlocProvider(
+                    providers: [
+                      BlocProvider<SettingsBloc>.value(value: context.read<SettingsBloc>()),
+                      BlocProvider<SpendingOverviewBloc>.value(value: context.read<SpendingOverviewBloc>()),
+                    ],
+                    child: ConditionalWarmFilter(
+                      enabled: context.read<SettingsBloc>().state.appSetting.warmModeToggled,
+                      child: MonthlySpendingOverview(monthNum: monthInfo.month, yearNum: monthInfo.year),
+                    ),
                   ),
                 ),
               ),

@@ -216,15 +216,15 @@ class DeleteConfirmationDialog extends StatelessWidget {
       backgroundColor: Centre.dialogBgColor,
       elevation: 5,
       content: SizedBox(
-        height: 20.h,
         width: 70.w,
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text("Are you sure?", style: Centre.semiTitleText),
             SizedBox(height: 2.h),
             Text("This cannot be undone", maxLines: 2, style: Centre.listText),
-            SizedBox(height: 2.5.h),
+            SizedBox(height: 2.h),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [

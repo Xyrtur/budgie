@@ -90,7 +90,12 @@ class AddEditExpenseDialog extends StatelessWidget {
                                               ),
                                             );
                                           },
-                                        );
+                                        ).then((val) {
+                                          if (val ?? false) {
+                                            if (!context.mounted) return;
+                                            Navigator.pop(context);
+                                          }
+                                        });
                                       },
                                       child: Icon(Icons.delete, size: 5.w, color: Centre.primaryColor),
                                     )
@@ -286,10 +291,8 @@ class AddEditExpenseDialog extends StatelessWidget {
                                                       : Value(editingExpense!.id),
                                                   title: Value(nameController.text),
                                                   value: Value((double.parse(amountController.text) * 100).round()),
-                                                  categoryId: Value(
-                                                    context.read<AddExpenseCategoryBtnsCubit>().categoryId,
-                                                  ),
-                                                  date: Value(context.read<DatesSelectedCubit>().dates.first!),
+                                                  categoryId: Value(context.read<AddExpenseCategoryBtnsCubit>().state),
+                                                  date: Value(context.read<DatesSelectedCubit>().state.first!),
                                                 ),
                                               ),
                                             );

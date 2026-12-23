@@ -49,7 +49,14 @@ class _BarGraphBoxesState extends State<BarGraphBoxes> with TickerProviderStateM
           builder: (context, child) {
             return ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: SizedBox(width: Centre.maxBarGraphWidth * animation.value, child: child),
+              child: SizedBox(
+                width:
+                    (widget.monthInfo.totalMoneyWidth * widget.perDollarWidth > Centre.listViewBarGraphWidth
+                        ? Centre.maxBarGraphWidth
+                        : Centre.listViewBarGraphWidth) *
+                    animation.value,
+                child: child,
+              ),
             );
           },
           child: Row(
@@ -58,7 +65,7 @@ class _BarGraphBoxesState extends State<BarGraphBoxes> with TickerProviderStateM
               if (includeFixedCosts)
                 for (FixedCost fixedCost in widget.monthInfo.fixedCosts ?? [])
                   Container(
-                    height: 2.h,
+                    height: 1.8.h,
                     width: fixedCost.amount * widget.perDollarWidth,
                     color: Color.fromARGB(
                       255,
@@ -75,13 +82,11 @@ class _BarGraphBoxesState extends State<BarGraphBoxes> with TickerProviderStateM
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
-                            height: 2.h,
-                            width:
-                                (categoryInfo.total > categoryInfo.limit ? categoryInfo.total : categoryInfo.limit) *
-                                widget.perDollarWidth,
+                            height: 1.8.h,
+                            width: categoryInfo.total * widget.perDollarWidth,
 
                             decoration: BoxDecoration(color: Color(categoryInfo.category.color)),
-                            child: categoryInfo.total > categoryInfo.limit
+                            child: categoryInfo.total > categoryInfo.limit && categoryInfo.limit != 0
                                 ? CustomPaint(
                                     painter: DiagonalStripesPainter(
                                       color: const Color.fromARGB(255, 242, 91, 80),
@@ -92,7 +97,7 @@ class _BarGraphBoxesState extends State<BarGraphBoxes> with TickerProviderStateM
                                 : null,
                           ),
                           Container(
-                            height: 2.h,
+                            height: 1.8.h,
                             width:
                                 (categoryInfo.total >= categoryInfo.limit
                                     ? 0
@@ -156,7 +161,7 @@ class _BarGraphBoxesState extends State<BarGraphBoxes> with TickerProviderStateM
 
                             margin: EdgeInsets.only(right: 1.w),
                           ),
-                          Text("\$${categoryInfo.total}"),
+                          Text("\$${(categoryInfo.total / 100).toStringAsFixed(2)}"),
                         ],
                       ),
             ],

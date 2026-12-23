@@ -192,7 +192,7 @@ class EditPlanEntryDialog extends StatelessWidget {
                                 onTap: () {
                                   if (formKey.currentState!.validate()) {
                                     if (title != null) {
-                                      if (context.read<DatesSelectedCubit>().dates.first == null) {
+                                      if (context.read<DatesSelectedCubit>().state.first == null) {
                                         ScaffoldMessenger.of(context).showSnackBar(
                                           SnackBar(
                                             content: Text('Please choose starting date', style: Centre.listText),
@@ -206,10 +206,10 @@ class EditPlanEntryDialog extends StatelessWidget {
                                         PlanEdit(
                                           planId: planId!,
                                           name: nameController.text,
-                                          startDate: context.read<DatesSelectedCubit>().dates.first!,
+                                          startDate: context.read<DatesSelectedCubit>().state.first!,
                                           endDate:
-                                              context.read<DatesSelectedCubit>().dates.last ??
-                                              context.read<DatesSelectedCubit>().dates.first!,
+                                              context.read<DatesSelectedCubit>().state.last ??
+                                              context.read<DatesSelectedCubit>().state.first!,
                                         ),
                                       );
                                     } else {
@@ -219,8 +219,8 @@ class EditPlanEntryDialog extends StatelessWidget {
                                             id: record!.entry.id,
                                             name: nameController.text,
                                             amount: (double.parse(amountController.text) * 100).round(),
-                                            startDate: context.read<DatesSelectedCubit>().dates.first,
-                                            endDate: context.read<DatesSelectedCubit>().dates.last,
+                                            startDate: context.read<DatesSelectedCubit>().state.first,
+                                            endDate: context.read<DatesSelectedCubit>().state.last,
                                             position: record!.entry.position,
                                             recordType: record!.entry.recordType,
                                             planId: record!.entry.planId,

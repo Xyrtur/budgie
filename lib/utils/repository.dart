@@ -234,8 +234,8 @@ class BudgieDatabase extends _$BudgieDatabase {
             .get();
 
     for (final row in rows) {
-      final year = row.read(transactions.date.year)!;
-      final month = row.read(transactions.date.month)!;
+      final year = row.read(transactions.date)!.year;
+      final month = row.read(transactions.date)!.month;
       final categoryId = row.read(categories.id)!;
       final categoryTotal = row.read(total)!;
 

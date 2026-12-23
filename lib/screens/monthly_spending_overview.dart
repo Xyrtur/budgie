@@ -17,9 +17,9 @@ import 'package:sizer/sizer.dart';
 import 'package:staggered_grid_view/flutter_staggered_grid_view.dart';
 
 class MonthlySpendingOverview extends StatelessWidget {
-  final MonthTransactions monthInfo;
-  final double perDollarWidth;
-  const MonthlySpendingOverview({super.key, required this.monthInfo, required this.perDollarWidth});
+  final int monthNum;
+  final int yearNum;
+  const MonthlySpendingOverview({super.key, required this.monthNum, required this.yearNum});
 
   @override
   Widget build(BuildContext context) {
@@ -39,15 +39,14 @@ class MonthlySpendingOverview extends StatelessWidget {
 
             showDialog(
               context: context,
-              builder: (BuildContext dialogContext) {
+              builder: (_) {
                 return MultiBlocProvider(
                   providers: [
                     BlocProvider<AddExpenseCategoryBtnsCubit>(
                       create: (context) => AddExpenseCategoryBtnsCubit(expenseCategories.first.id),
                     ),
                     BlocProvider<DatesSelectedCubit>(
-                      create: (context) =>
-                          DatesSelectedCubit(dates: [DateTime(DateTime.now().year, DateTime.now().month, 1)]),
+                      create: (context) => DatesSelectedCubit(dates: [DateTime(yearNum, monthNum, 1)]),
                     ),
                     BlocProvider<IsIncomeToggleCubit>(create: (context) => IsIncomeToggleCubit()),
                     BlocProvider<SettingsBloc>.value(value: context.read<SettingsBloc>()),
@@ -66,182 +65,268 @@ class MonthlySpendingOverview extends StatelessWidget {
         ),
         floatingActionButtonLocation: FloatingActionButtonLocation.miniEndFloat,
         backgroundColor: Centre.bgColor,
-        body: Padding(
-          padding: EdgeInsetsGeometry.symmetric(vertical: 4.h, horizontal: 4.w),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        body: BlocBuilder<SpendingOverviewBloc, SpendingOverviewState>(
+          buildWhen: (previous, current) => current is ListOverviewState,
+          builder: (_, state) {
+            MonthTransactions monthInfo = (state as ListOverviewState).monthTransactions[monthNum - 1];
+            double perDollarWidth = state.perDollarWidth;
+            return Padding(
+              padding: EdgeInsetsGeometry.symmetric(vertical: 4.h, horizontal: 4.w),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(DateFormat('MMMM').format(DateTime(2000, monthInfo.month)), style: Centre.titleText),
-
-                        Text(
-                          "\$${(monthInfo.totalExpenses / 100).toStringAsFixed(2)} of \$${(monthInfo.totalLimit / 100).toStringAsFixed(2)}",
-                          style: Centre.semiTitleText,
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 2.5.h),
-
-                    monthInfo.categories.isEmpty && (monthInfo.fixedCosts?.isEmpty ?? true)
-                        ? Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
-                            child: Text(
-                              "No budget has been created for this month. No transactions have been recorded for this month.",
-                              style: Centre.listText.copyWith(color: const Color.fromARGB(255, 150, 150, 150)),
-                              textAlign: TextAlign.center,
-                            ),
-                          )
-                        : BarGraphBoxes(monthInfo: monthInfo, perDollarWidth: perDollarWidth),
-
-                    SizedBox(height: 3.h),
-
-                    Padding(
-                      padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
-                      child: Text(
-                        "\$${(monthInfo.totalLimit - monthInfo.totalExpenses).clamp(0, double.infinity).toStringAsFixed(2)} remaining",
-                        style: Centre.listText.copyWith(fontSize: 14.5.sp, color: Colors.lightGreen),
-                      ),
-                    ),
-
-                    Divider(thickness: 0.1.h, color: Colors.white),
-                  ],
-                ),
-              ),
-
-              Expanded(
-                child: ListView(
-                  children: [
-                    SizedBox(height: 2.5.h),
-                    if (monthInfo.fixedCosts == null)
-                      SizedBox()
-                    else ...[
-                      Padding(
-                        padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
-                        child: Text("Fixed Costs", style: Centre.semiTitleText),
-                      ),
-                      SizedBox(height: 1.h),
-                      Padding(
-                        padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
-                        child: SizedBox(
-                          width: 90.w,
-                          child: Wrap(
-                            spacing: 3.w,
-                            runSpacing: 0.4.h,
-                            children: [
-                              for (FixedCost fixedCost in monthInfo.fixedCosts!)
-                                Container(
-                                  padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(9),
-                                    border: Border.all(color: Colors.grey, width: 0.4.w),
-                                  ),
-                                  child: Text("${fixedCost.name}  \$${fixedCost.amount}", style: Centre.listText),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                      SizedBox(height: 4.h),
-                    ],
-
-                    Padding(
-                      padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
-                      child: Text("Income", style: Centre.semiTitleText),
-                    ),
-                    SizedBox(height: 1.h),
-
-                    Padding(
-                      padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
-                      child: SizedBox(
-                        width: 90.w,
-                        child: Wrap(
-                          spacing: 3.w,
-                          runSpacing: 0.4.h,
+                        Row(
                           children: [
-                            if (monthInfo.categories.where((cat) => !cat.category.isExpense).toList().isEmpty)
-                              Padding(
+                            Text(DateFormat('MMMM').format(DateTime(2000, monthInfo.month)), style: Centre.titleText),
+                            Spacer(),
+                            Container(
+                              margin: EdgeInsets.only(right: 4.w),
+                              decoration: BoxDecoration(
+                                border: Border(
+                                  bottom: BorderSide(color: const Color.fromARGB(255, 224, 77, 84), width: 0.2.h),
+                                ),
+                              ),
+                              child: Text(
+                                "\$${(monthInfo.totalExpenses / 100).toStringAsFixed(2)}",
+                                style: Centre.semiTitleText,
+                              ),
+                            ),
+                            Text(
+                              (monthInfo.totalLimit == 0)
+                                  ? ""
+                                  : "  of \$${(monthInfo.totalLimit / 100).toStringAsFixed(2)}",
+                              style: Centre.semiTitleText,
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 2.5.h),
+
+                        monthInfo.categories.isEmpty && (monthInfo.fixedCosts?.isEmpty ?? true)
+                            ? Padding(
                                 padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
                                 child: Text(
-                                  "No income logged this month.",
+                                  "No budget has been created for this month. No transactions have been recorded for this month.",
                                   style: Centre.listText.copyWith(color: const Color.fromARGB(255, 150, 150, 150)),
                                   textAlign: TextAlign.center,
                                 ),
-                              ),
-                            for (CategoryTransactions categoryTransactions in monthInfo.categories)
-                              if (!categoryTransactions.category.isExpense)
-                                for (Transaction txn in categoryTransactions.transactions)
-                                  Container(
-                                    padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(9),
-                                      border: Border.all(
-                                        color: Color(categoryTransactions.category.color),
-                                        width: 0.5.w,
-                                      ),
-                                    ),
-                                    child: Text("${txn.title}  \$${txn.value / 100}", style: Centre.listText),
-                                  ),
-                          ],
+                              )
+                            : BarGraphBoxes(monthInfo: monthInfo, perDollarWidth: perDollarWidth),
+
+                        SizedBox(height: monthInfo.totalLimit == 0 ? 1.h : 3.h),
+
+                        Padding(
+                          padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
+                          child: monthInfo.totalLimit == 0
+                              ? SizedBox()
+                              : Text(
+                                  "\$${(monthInfo.totalLimit - monthInfo.totalExpenses).clamp(0, double.infinity).toStringAsFixed(2)} remaining",
+                                  style: Centre.listText.copyWith(fontSize: 14.5.sp, color: Colors.lightGreen),
+                                ),
                         ),
-                      ),
+
+                        Divider(thickness: 0.1.h, color: Colors.white),
+                      ],
                     ),
-                    SizedBox(height: 4.h),
-                    Padding(
-                      padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
-                      child: Text("Expenses", style: Centre.semiTitleText),
-                    ),
-                    Padding(
-                      padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
-                      child: Text(
-                        "Hold to edit expenses",
-                        style: Centre.listText.copyWith(fontSize: 14.sp, fontStyle: FontStyle.italic),
-                      ),
-                    ),
-                    SizedBox(height: 2.h),
-                    if (monthInfo.categories.where((cat) => cat.category.isExpense).toList().isEmpty)
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
-                        child: Text(
-                          "No expenses logged this month.",
-                          style: Centre.listText.copyWith(color: const Color.fromARGB(255, 150, 150, 150)),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    StaggeredGridView.countBuilder(
-                      shrinkWrap: true,
-                      crossAxisCount: 2,
-                      itemCount: monthInfo.categories.where((cat) => cat.category.isExpense).toList().length,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisSpacing: 3.w,
-                      mainAxisSpacing: 2.h,
-                      staggeredTileBuilder: (index) => StaggeredTile.fit(1),
-                      itemBuilder: (context, index) {
-                        return MultiBlocProvider(
-                          providers: [
-                            BlocProvider<CategoryIsExpandedCubit>(create: (context) => CategoryIsExpandedCubit()),
-                            BlocProvider<CategoryIsDescendingCubit>(create: (context) => CategoryIsDescendingCubit()),
-                          ],
-                          child: CategoryExpenseBox(
-                            categoryTransactions: monthInfo.categories
-                                .where((cat) => cat.category.isExpense)
-                                .toList()[index],
+                  ),
+
+                  Expanded(
+                    child: ListView(
+                      children: [
+                        SizedBox(height: 2.5.h),
+                        if (monthInfo.fixedCosts == null)
+                          SizedBox()
+                        else ...[
+                          Padding(
+                            padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
+                            child: Text("Fixed Costs", style: Centre.semiTitleText),
                           ),
-                        );
-                      },
+                          SizedBox(height: 1.h),
+                          Padding(
+                            padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
+                            child: SizedBox(
+                              width: 90.w,
+                              child: Wrap(
+                                spacing: 3.w,
+                                runSpacing: 0.4.h,
+                                children: [
+                                  for (FixedCost fixedCost in monthInfo.fixedCosts!)
+                                    Container(
+                                      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(9),
+                                        border: Border.all(color: Colors.grey, width: 0.4.w),
+                                      ),
+                                      child: Text("${fixedCost.name}  \$${fixedCost.amount}", style: Centre.listText),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          SizedBox(height: 4.h),
+                        ],
+
+                        Padding(
+                          padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text("Income", style: Centre.semiTitleText),
+                              Container(
+                                margin: EdgeInsets.only(right: 4.w),
+                                decoration: BoxDecoration(
+                                  border: Border(
+                                    bottom: BorderSide(color: const Color.fromARGB(255, 97, 202, 101), width: 0.2.h),
+                                  ),
+                                ),
+                                child: Text(
+                                  "\$${(monthInfo.totalIncome / 100).toStringAsFixed(2)}",
+                                  style: Centre.semiTitle2Text,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(height: 1.h),
+
+                        Padding(
+                          padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
+                          child: SizedBox(
+                            width: 90.w,
+                            child: Wrap(
+                              spacing: 3.w,
+                              runSpacing: 1.5.h,
+                              children: [
+                                if (monthInfo.categories.where((cat) => !cat.category.isExpense).toList().isEmpty)
+                                  Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
+                                    child: Text(
+                                      "No income logged this month.",
+                                      style: Centre.listText.copyWith(color: const Color.fromARGB(255, 150, 150, 150)),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                for (CategoryTransactions categoryTransactions in monthInfo.categories)
+                                  if (!categoryTransactions.category.isExpense)
+                                    for (Transaction txn in categoryTransactions.transactions)
+                                      GestureDetector(
+                                        onTap: () async {
+                                          List<Category> categories = await context
+                                              .read<BudgieDatabase>()
+                                              .fetchCategories();
+                                          List<Category> expenseCategories = categories
+                                              .where((item) => item.isExpense)
+                                              .toList();
+                                          List<Category> incomeCategories = categories
+                                              .where((item) => !item.isExpense)
+                                              .toList();
+                                          if (!context.mounted) return;
+
+                                          showDialog(
+                                            context: context,
+                                            builder: (BuildContext dialogContext) {
+                                              return MultiBlocProvider(
+                                                providers: [
+                                                  BlocProvider<AddExpenseCategoryBtnsCubit>(
+                                                    create: (context) => AddExpenseCategoryBtnsCubit(txn.categoryId),
+                                                  ),
+                                                  BlocProvider<DatesSelectedCubit>(
+                                                    create: (context) => DatesSelectedCubit(dates: [txn.date]),
+                                                  ),
+                                                  BlocProvider<IsIncomeToggleCubit>(
+                                                    create: (context) => IsIncomeToggleCubit(isIncome: true),
+                                                  ),
+                                                  BlocProvider<SettingsBloc>.value(value: context.read<SettingsBloc>()),
+                                                  BlocProvider.value(value: context.read<SpendingOverviewBloc>()),
+                                                ],
+                                                child: AddEditExpenseDialog(
+                                                  editingExpense: txn,
+                                                  expenseCategories: expenseCategories,
+                                                  incomeCategories: incomeCategories,
+                                                ),
+                                              );
+                                            },
+                                          );
+                                        },
+                                        child: Container(
+                                          padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(7),
+                                            border: Border.all(
+                                              color: Color(categoryTransactions.category.color),
+                                              width: 0.5.w,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            "${txn.title}  \$${(txn.value / 100).toStringAsFixed(2)}",
+                                            style: Centre.listText,
+                                          ),
+                                        ),
+                                      ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: 3.h),
+                        Padding(
+                          padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
+                          child: Text("Expenses", style: Centre.semiTitleText),
+                        ),
+                        Padding(
+                          padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
+                          child: Text(
+                            "Hold to edit expenses",
+                            style: Centre.listText.copyWith(fontSize: 14.sp, fontStyle: FontStyle.italic),
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+                        if (monthInfo.categories.where((cat) => cat.category.isExpense).toList().isEmpty)
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
+                            child: Text(
+                              "No expenses logged this month.",
+                              style: Centre.listText.copyWith(color: const Color.fromARGB(255, 150, 150, 150)),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        StaggeredGridView.countBuilder(
+                          shrinkWrap: true,
+                          crossAxisCount: 2,
+                          itemCount: monthInfo.categories.where((cat) => cat.category.isExpense).toList().length,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisSpacing: 3.w,
+                          mainAxisSpacing: 2.h,
+                          staggeredTileBuilder: (index) => StaggeredTile.fit(1),
+                          itemBuilder: (context, index) {
+                            return MultiBlocProvider(
+                              providers: [
+                                BlocProvider<CategoryIsExpandedCubit>(create: (context) => CategoryIsExpandedCubit()),
+                                BlocProvider<CategoryIsDescendingCubit>(
+                                  create: (context) => CategoryIsDescendingCubit(),
+                                ),
+                              ],
+                              child: CategoryExpenseBox(
+                                categoryTransactions: monthInfo.categories
+                                    .where((cat) => cat.category.isExpense)
+                                    .toList()[index],
+                                monthNum: monthInfo.month,
+                                index: index,
+                              ),
+                            );
+                          },
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
@@ -249,9 +334,16 @@ class MonthlySpendingOverview extends StatelessWidget {
 }
 
 class CategoryExpenseBox extends StatelessWidget {
+  final int monthNum;
+  final int index;
   final CategoryTransactions categoryTransactions;
 
-  const CategoryExpenseBox({super.key, required this.categoryTransactions});
+  const CategoryExpenseBox({
+    super.key,
+    required this.categoryTransactions,
+    required this.monthNum,
+    required this.index,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -268,12 +360,19 @@ class CategoryExpenseBox extends StatelessWidget {
           showDialog(
             context: context,
             builder: (BuildContext dialogContext) {
-              return BlocProvider<CategoryIsDescendingCubit>(
-                create: (context) => CategoryIsDescendingCubit(),
-                child: ViewCategoryExpensesDialog(
-                  expenseList: categoryTransactions.transactions,
-                  categoryName: categoryTransactions.category.name,
-                  isExpense: categoryTransactions.category.isExpense,
+              return RepositoryProvider<BudgieDatabase>.value(
+                value: context.read<BudgieDatabase>(),
+                child: MultiBlocProvider(
+                  providers: [
+                    BlocProvider<CategoryIsDescendingCubit>(create: (context) => CategoryIsDescendingCubit()),
+                    BlocProvider<SettingsBloc>.value(value: context.read<SettingsBloc>()),
+                    BlocProvider<SpendingOverviewBloc>.value(value: context.read<SpendingOverviewBloc>()),
+                  ],
+                  child: ViewCategoryExpensesDialog(
+                    categoryName: categoryTransactions.category.name,
+                    monthNum: monthNum,
+                    index: index,
+                  ),
                 ),
               );
             },
@@ -457,7 +556,11 @@ class CategoryExpenseBox extends StatelessWidget {
                                   children: [
                                     for (Transaction expense in categoryTransactions.transactions.sublist(
                                       0,
-                                      expandLevel == ExpandLevel.expanded ? null : 3,
+                                      expandLevel == ExpandLevel.expanded
+                                          ? null
+                                          : categoryTransactions.transactions.length > 4
+                                          ? 3
+                                          : categoryTransactions.transactions.length,
                                     ))
                                       Row(
                                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -474,7 +577,7 @@ class CategoryExpenseBox extends StatelessWidget {
                                           ),
 
                                           SizedBox(width: 2.w),
-                                          Text("\$${(expense.value / 100).toStringAsFixed(2)}", style: Centre.listText),
+                                          Text((expense.value / 100).toStringAsFixed(2), style: Centre.listText),
                                         ],
                                       ),
                                     expandLevel == ExpandLevel.partial ? Icon(Icons.more_horiz, size: 4.w) : SizedBox(),

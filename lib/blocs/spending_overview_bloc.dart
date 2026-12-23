@@ -108,25 +108,33 @@ class SpendingOverviewBloc extends Bloc<SpendingOverviewEvent, SpendingOverviewS
     for (MonthTransactions monthInfo in monthTransactions) {
       totalMoneyWidths.add(monthInfo.totalMoneyWidth);
     }
+    totalMoneyWidths.removeWhere((n) => n == 0);
+    final sorted = [...totalMoneyWidths]..sort();
 
-    // Tukey’s 1.5 * IQR rule
-    List<double> removeHighOutliers(List<double> values, {double factor = 1.5}) {
-      final sorted = [...values]..sort();
-      double percentile(double p) {
-        final index = (sorted.length - 1) * p;
-        final lower = index.floor();
-        final fraction = index - lower;
-        return fraction == 0 ? sorted[lower] : sorted[lower] + fraction * (sorted[lower + 1] - sorted[lower]);
-      }
-
-      final q1 = percentile(0.25);
-      final q3 = percentile(0.75);
-      final upperFence = q3 + factor * (q3 - q1);
-      return values.where((value) => value <= upperFence).toList();
+    double getMedian(List<double> values) {
+      final mid = values.length ~/ 2;
+      return (values[mid - 1] + values[mid]) / 2;
     }
 
-    final trimmedList = removeHighOutliers(totalMoneyWidths);
-    return trimmedList.last / Centre.listViewBarGraphWidth;
+    // 3 * IQR
+    List<double> removeHighOutliers(List<double> values) {
+      final mid = values.length ~/ 2;
+
+      final q1 = getMedian(sorted.sublist(0, mid));
+      final q3 = getMedian(sorted.sublist(mid, values.length));
+      final upperFence = q3 + 3 * (q3 - q1);
+      return values.where((value) => value <= upperFence).toList()..sort();
+    }
+
+    final highestValue = totalMoneyWidths.reduce((a, b) => a > b ? a : b);
+    if (highestValue < 30000) {
+      return Centre.listViewBarGraphWidth / 30000;
+    } else if (totalMoneyWidths.length < 5) {
+      return Centre.listViewBarGraphWidth / sorted.last;
+    } else {
+      final trimmedList = removeHighOutliers(totalMoneyWidths);
+      return Centre.listViewBarGraphWidth / trimmedList.last;
+    }
   }
 
   List<int> yearsSelected() => togglableYears.entries.where((entry) => entry.value).map((entry) => entry.key).toList();

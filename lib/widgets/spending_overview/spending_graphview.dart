@@ -1,10 +1,9 @@
-import 'package:budgie/blocs/cubits.dart';
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:budgie/models/graph_totals.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/repository.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
 
 class SpendingGraph extends StatelessWidget {
@@ -119,11 +118,12 @@ class SpendingGraph extends StatelessWidget {
     final maxValue = categoriesToggled.values.every((val) => !val)
         ? 0.0
         : (yeartotals
-                  .expand((y) => y.categoryTotals.values)
-                  .where((c) => categoriesToggled[c.name]!)
-                  .expand((c) => c.monthTotals)
-                  .reduce((a, b) => a > b ? a : b))
-              .toDouble();
+                      .expand((y) => y.categoryTotals.values)
+                      .where((c) => categoriesToggled[c.name]!)
+                      .expand((c) => c.monthTotals)
+                      .reduce((a, b) => a > b ? a : b))
+                  .toDouble() /
+              100;
 
     return Padding(
       padding: isPortrait ? EdgeInsets.zero : EdgeInsets.only(bottom: 2.h, left: 1.w, top: 1.h),
@@ -206,12 +206,17 @@ class SpendingGraph extends StatelessWidget {
 
                             return SideTitleWidget(
                               meta: meta,
-                              child: Text(value.toInt().toString(), style: style, textAlign: TextAlign.center),
+                              child: AutoSizeText(
+                                value.toInt().toString(),
+                                style: style,
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                              ),
                             );
                           },
                           showTitles: true,
                           interval: getChartInterval(maxValue),
-                          reservedSize: 9.5.w,
+                          reservedSize: 11.5.w,
                         ),
                       ),
                     ),
