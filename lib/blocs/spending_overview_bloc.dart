@@ -47,6 +47,10 @@ class ListToGraphToggle extends SpendingOverviewEvent {}
 
 class IncludeFixedCostsToggle extends SpendingOverviewEvent {}
 
+class OverviewBlocCategoriesUpdated extends SpendingOverviewEvent {}
+
+class BudgetPeriodsUpdated extends SpendingOverviewEvent {}
+
 abstract class SpendingOverviewState extends Equatable {
   const SpendingOverviewState();
   @override
@@ -92,14 +96,7 @@ class SpendingOverviewBloc extends Bloc<SpendingOverviewEvent, SpendingOverviewS
       final monthTransactions = await db.fetchTransactionsForYear(currentYearListView);
       emit(ListOverviewState(monthTransactions, currentYearListView, calculatePerDollarLength(monthTransactions)));
     } else if (currentState is GraphOverviewState) {
-      emit(
-        GraphOverviewState(
-          await db.fetchTransactionsForGraphview(yearsSelected: yearsSelected()),
-          togglableYears,
-          categoriesToggled,
-          categories,
-        ),
-      );
+      emit(GraphOverviewState(await db.fetchTransactionsForGraphview(yearsSelected: yearsSelected()), togglableYears, categoriesToggled, categories));
     }
   }
 
@@ -126,11 +123,11 @@ class SpendingOverviewBloc extends Bloc<SpendingOverviewEvent, SpendingOverviewS
       return values.where((value) => value <= upperFence).toList()..sort();
     }
 
-    final highestValue = totalMoneyWidths.reduce((a, b) => a > b ? a : b);
+    final highestValue = sorted.isEmpty ? 0 : sorted.last;
     if (highestValue < 30000) {
       return Centre.listViewBarGraphWidth / 30000;
     } else if (totalMoneyWidths.length < 5) {
-      return Centre.listViewBarGraphWidth / sorted.last;
+      return Centre.listViewBarGraphWidth / highestValue;
     } else {
       final trimmedList = removeHighOutliers(totalMoneyWidths);
       return Centre.listViewBarGraphWidth / trimmedList.last;
@@ -184,38 +181,19 @@ class SpendingOverviewBloc extends Bloc<SpendingOverviewEvent, SpendingOverviewS
         newMap[year] = togglableYears[year] ?? false;
       }
       togglableYears = newMap;
-      emit(
-        GraphOverviewState(
-          await db.fetchTransactionsForGraphview(yearsSelected: yearsSelected()),
-          togglableYears,
-          categoriesToggled,
-          categories,
-        ),
-      );
+      emit(GraphOverviewState(await db.fetchTransactionsForGraphview(yearsSelected: yearsSelected()), togglableYears, categoriesToggled, categories));
     });
 
     on<GraphOverviewToggleYear>((event, emit) async {
       togglableYears[event.year] = !togglableYears[event.year]!;
-      emit(
-        GraphOverviewState(
-          await db.fetchTransactionsForGraphview(yearsSelected: yearsSelected()),
-          togglableYears,
-          categoriesToggled,
-          categories,
-        ),
-      );
+      emit(GraphOverviewState(await db.fetchTransactionsForGraphview(yearsSelected: yearsSelected()), togglableYears, categoriesToggled, categories));
     });
 
     on<ListToGraphToggle>((event, emit) async {
       final currentState = state;
       if (currentState is ListOverviewState) {
         emit(
-          GraphOverviewState(
-            await db.fetchTransactionsForGraphview(yearsSelected: yearsSelected()),
-            togglableYears,
-            categoriesToggled,
-            categories,
-          ),
+          GraphOverviewState(await db.fetchTransactionsForGraphview(yearsSelected: yearsSelected()), togglableYears, categoriesToggled, categories),
         );
       } else if (currentState is GraphOverviewState) {
         final monthTransactions = await db.fetchTransactionsForYear(currentYearListView);
@@ -229,6 +207,12 @@ class SpendingOverviewBloc extends Bloc<SpendingOverviewEvent, SpendingOverviewS
     });
 
     on<IncludeFixedCostsToggle>((event, emit) async {
+      await refresh(emit);
+    });
+    on<OverviewBlocCategoriesUpdated>((event, emit) async {
+      await refresh(emit);
+    });
+    on<BudgetPeriodsUpdated>((event, emit) async {
       await refresh(emit);
     });
 

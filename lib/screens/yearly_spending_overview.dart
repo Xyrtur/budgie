@@ -34,15 +34,6 @@ class _SpendingOverviewPageState extends State<SpendingOverviewPage> with Ticker
               backgroundColor: Centre.bgColor,
               body: BlocBuilder<SpendingOverviewBloc, SpendingOverviewState>(
                 builder: (_, state) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (scrollController.hasClients) {
-                      scrollController.animateTo(
-                        0.0,
-                        duration: const Duration(milliseconds: 40),
-                        curve: Curves.fastOutSlowIn,
-                      );
-                    }
-                  });
                   return Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -81,9 +72,7 @@ class _SpendingOverviewPageState extends State<SpendingOverviewPage> with Ticker
                                                     Text("Spending Graphview", style: Centre.titleText),
                                                     Spacer(),
 
-                                                    !isPortrait
-                                                        ? Expanded(child: Container(color: Colors.transparent))
-                                                        : ToggleGraphviewButton(),
+                                                    !isPortrait ? Expanded(child: Container(color: Colors.transparent)) : ToggleGraphviewButton(),
                                                   ],
                                                 ),
                                               ),
@@ -162,8 +151,7 @@ class _SpendingOverviewPageState extends State<SpendingOverviewPage> with Ticker
                                                             .toList(),
                                                         pageController: widget.pageController,
                                                         isPortrait: isPortrait,
-                                                        yeartotals: state.yearTotals.values.toList()
-                                                          ..sort((a, b) => a.year),
+                                                        yeartotals: state.yearTotals.values.toList()..sort((a, b) => a.year),
                                                         categoriesToggled: state.categoriesToggled,
                                                         categories: state.categories,
                                                         toggleLandscapeOnPressed: () {

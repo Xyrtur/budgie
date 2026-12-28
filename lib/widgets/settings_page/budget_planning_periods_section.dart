@@ -1,6 +1,7 @@
 import 'package:budgie/blocs/budget_settings_bloc.dart';
 import 'package:budgie/blocs/cubits.dart';
 import 'package:budgie/blocs/settings_bloc.dart';
+import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/repository.dart';
 import 'package:budgie/widgets/dialogs/delete_confirmation_dialogs.dart';
@@ -27,10 +28,7 @@ class _BudgetPeriodsSectionState extends State<BudgetPeriodsSection> {
   void initState() {
     super.initState();
     addingYearMonthResults.addListener(() {
-      context.read<AddingDateRangeCubit>().updateDate(
-        addingYearMonthResults.value.first,
-        addingYearMonthResults.value.last != null,
-      );
+      context.read<AddingDateRangeCubit>().updateDate(addingYearMonthResults.value.first, addingYearMonthResults.value.last != null);
     });
   }
 
@@ -40,6 +38,7 @@ class _BudgetPeriodsSectionState extends State<BudgetPeriodsSection> {
       listener: (context, state) {
         if (state is SettingsPeriodsUpdated) {
           context.read<BudgetSettingsBloc>().add(BudgetSettingsRefresh());
+          context.read<SpendingOverviewBloc>().add(BudgetPeriodsUpdated());
         }
       },
       buildWhen: (previous, current) => current is SettingsInitial || current is SettingsPeriodsUpdated,
@@ -72,17 +71,9 @@ class _BudgetPeriodsSectionState extends State<BudgetPeriodsSection> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    MonthYearEditingRangeButton(
-                      periodId: allPeriods[i].id,
-                      isStartDate: true,
-                      date: allPeriods[i].startDate,
-                    ),
+                    MonthYearEditingRangeButton(periodId: allPeriods[i].id, isStartDate: true, date: allPeriods[i].startDate),
                     SizedBox(width: 5.w),
-                    MonthYearEditingRangeButton(
-                      periodId: allPeriods[i].id,
-                      isStartDate: false,
-                      date: allPeriods[i].endDate,
-                    ),
+                    MonthYearEditingRangeButton(periodId: allPeriods[i].id, isStartDate: false, date: allPeriods[i].endDate),
                     Spacer(),
                     Material(
                       color: Colors.transparent,

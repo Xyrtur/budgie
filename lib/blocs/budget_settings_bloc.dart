@@ -28,7 +28,7 @@ class BudgetInfoActualSave extends BudgetSettingsEvent {
   List<Object> get props => [periodInfo];
 }
 
-class CategoriesUpdated extends BudgetSettingsEvent {}
+class BudgetBlocCategoriesUpdated extends BudgetSettingsEvent {}
 
 abstract class BudgetSettingsState extends Equatable {
   const BudgetSettingsState();
@@ -83,9 +83,13 @@ class BudgetSettingsBloc extends Bloc<BudgetSettingsEvent, BudgetSettingsState> 
       emit(BudgetPeriodOpened(event.periodInfo, availablePeriods));
     });
 
-    on<CategoriesUpdated>((event, emit) async {
-      final periodInfo = await db.getBudgetPeriodInfo((state as BudgetPeriodOpened).periodInfo.info.id);
-      emit(BudgetPeriodOpened(periodInfo, availablePeriods));
+    on<BudgetBlocCategoriesUpdated>((event, emit) async {
+      if (state is! BudgetPeriodOpened) {
+        emit(NoBudgetsAvailable());
+      } else {
+        final periodInfo = await db.getBudgetPeriodInfo((state as BudgetPeriodOpened).periodInfo.info.id);
+        emit(BudgetPeriodOpened(periodInfo, availablePeriods));
+      }
     });
 
     add(BudgetSettingsRefresh());

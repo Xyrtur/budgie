@@ -1,8 +1,10 @@
+import 'dart:math';
 import 'dart:ui';
 
 import 'package:budgie/blocs/budget_settings_bloc.dart';
 import 'package:budgie/blocs/cubits.dart';
 import 'package:budgie/blocs/settings_bloc.dart';
+import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/custom_delayed_drag_listener.dart';
 import 'package:budgie/utils/repository.dart';
@@ -30,7 +32,8 @@ class _ManageCategoriesSectionState extends State<ManageCategoriesSection> {
     return BlocConsumer<SettingsBloc, SettingsState>(
       listener: (context, state) {
         if (state is SettingsCategoriesUpdated) {
-          context.read<BudgetSettingsBloc>().add(CategoriesUpdated());
+          context.read<BudgetSettingsBloc>().add(BudgetBlocCategoriesUpdated());
+          context.read<SpendingOverviewBloc>().add(OverviewBlocCategoriesUpdated());
         }
       },
       buildWhen: (previous, current) => current is SettingsInitial || current is SettingsCategoriesUpdated,
@@ -43,9 +46,9 @@ class _ManageCategoriesSectionState extends State<ManageCategoriesSection> {
           if (category.isArchived) {
             archivedCategories.add(category);
           } else if (category.isExpense) {
-            incomeCategories.add(category);
-          } else {
             expenseCategories.add(category);
+          } else {
+            incomeCategories.add(category);
           }
         }
 
@@ -113,10 +116,7 @@ class _ManageCategoriesSectionState extends State<ManageCategoriesSection> {
                                         onTap: () {
                                           context.read<SettingsBloc>().add(
                                             AddEditCategory(
-                                              category: CategoriesCompanion(
-                                                id: Value(category.id),
-                                                isArchived: Value(false),
-                                              ),
+                                              category: CategoriesCompanion(id: Value(category.id), isArchived: Value(false)),
                                             ),
                                           );
                                         },
@@ -253,10 +253,7 @@ class ReorderableList extends StatelessWidget {
                                   context.read<SettingsEditingTextCubit>().editing(name: "");
                                   context.read<SettingsBloc>().add(
                                     AddEditCategory(
-                                      category: CategoriesCompanion(
-                                        id: Value(category.id),
-                                        name: Value(controller.text),
-                                      ),
+                                      category: CategoriesCompanion(id: Value(category.id), name: Value(controller.text)),
                                     ),
                                   );
                                 }
