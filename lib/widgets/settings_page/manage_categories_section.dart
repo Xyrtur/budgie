@@ -42,7 +42,7 @@ class _ManageCategoriesSectionState extends State<ManageCategoriesSection> {
         List<Category> expenseCategories = [];
         List<Category> incomeCategories = [];
         List<Category> archivedCategories = [];
-        for (final Category category in settingsState.categories) {
+        for (final Category category in settingsState.categories.toList()) {
           if (category.isArchived) {
             archivedCategories.add(category);
           } else if (category.isExpense) {
@@ -107,21 +107,34 @@ class _ManageCategoriesSectionState extends State<ManageCategoriesSection> {
                                   padding: EdgeInsets.symmetric(vertical: 0.6.h, horizontal: 4.w),
                                   child: Row(
                                     children: [
+                                      Container(
+                                        margin: EdgeInsets.only(right: 3.w),
+                                        width: 5.w,
+                                        height: 5.w,
+                                        decoration: BoxDecoration(
+                                          color: Color(category.color),
+
+                                          borderRadius: BorderRadius.all(Radius.circular(40)),
+                                        ),
+                                      ),
                                       Expanded(child: Text(category.name, style: Centre.listText)),
 
-                                      Container(height: 3, width: 3, color: Color(category.color)),
-
-                                      SizedBox(width: 3.w),
                                       CustomIconButton(
                                         onTap: () {
                                           context.read<SettingsBloc>().add(
                                             AddEditCategory(
-                                              category: CategoriesCompanion(id: Value(category.id), isArchived: Value(false)),
+                                              category: CategoriesCompanion(
+                                                id: Value(category.id),
+                                                isExpense: Value(category.isExpense),
+                                                isArchived: Value(false),
+                                              ),
                                             ),
                                           );
                                         },
                                         child: Icon(Icons.unarchive_outlined, size: 5.w, color: Centre.primaryColor),
                                       ),
+                                      SizedBox(width: 3.w),
+
                                       CustomIconButton(
                                         onTap: () {
                                           // Confirm the decision in a dialog
@@ -253,7 +266,10 @@ class ReorderableList extends StatelessWidget {
                                   context.read<SettingsEditingTextCubit>().editing(name: "");
                                   context.read<SettingsBloc>().add(
                                     AddEditCategory(
-                                      category: CategoriesCompanion(id: Value(category.id), name: Value(controller.text)),
+                                      category: CategoriesCompanion(
+                                        id: Value(category.id),
+                                        name: Value(controller.text),
+                                      ),
                                     ),
                                   );
                                 }

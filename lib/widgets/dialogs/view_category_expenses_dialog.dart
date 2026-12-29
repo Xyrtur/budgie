@@ -124,8 +124,12 @@ class ViewCategoryExpensesDialog extends StatelessWidget {
                             GestureDetector(
                               onTap: () async {
                                 List<Category> categories = await context.read<BudgieDatabase>().fetchCategories();
-                                List<Category> expenseCategories = categories.where((item) => item.isExpense).toList();
-                                List<Category> incomeCategories = categories.where((item) => !item.isExpense).toList();
+                                List<Category> expenseCategories = categories
+                                    .where((item) => item.isExpense && !item.isArchived)
+                                    .toList();
+                                List<Category> incomeCategories = categories
+                                    .where((item) => !item.isExpense && !item.isArchived)
+                                    .toList();
                                 if (!context.mounted) return;
 
                                 showDialog(

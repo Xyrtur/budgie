@@ -144,10 +144,11 @@ class _LandingPageViewState extends State<LandingPageView> {
                                             .read<BudgieDatabase>()
                                             .fetchCategories();
                                         List<Category> expenseCategories = categories
-                                            .where((item) => item.isExpense)
+                                            .where((item) => item.isExpense && !item.isArchived)
                                             .toList();
+
                                         List<Category> incomeCategories = categories
-                                            .where((item) => !item.isExpense)
+                                            .where((item) => !item.isExpense && !item.isArchived)
                                             .toList();
 
                                         if (!context.mounted) return;

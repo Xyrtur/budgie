@@ -107,7 +107,7 @@ class _DateRangeDropDownMenuState extends State<DateRangeDropDownMenu> with Sing
                                 child: Container(
                                   padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 1.5.h),
                                   child: Text(
-                                    "${formatter.format(selectedPeriod.startDate)} - ${selectedPeriod.endDate == null ? "Current" : formatter.format(selectedPeriod.endDate!)}",
+                                    "${formatter.format(item.startDate)} - ${formatter.format(item.endDate)}",
                                     style: Centre.semiTitle2Text,
                                   ),
                                 ),
@@ -129,7 +129,7 @@ class _DateRangeDropDownMenuState extends State<DateRangeDropDownMenu> with Sing
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    "${formatter.format(selectedPeriod.startDate)} - ${selectedPeriod.endDate == null ? "Current" : formatter.format(selectedPeriod.endDate!)}",
+                    "${formatter.format(selectedPeriod.startDate)} - ${formatter.format(selectedPeriod.endDate)}",
                     style: Centre.semiTitle2Text,
                   ),
                   SizedBox(width: 4.w),

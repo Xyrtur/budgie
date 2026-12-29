@@ -106,7 +106,7 @@ class MonthTile extends StatelessWidget {
                         "No data added. Add categories and budget periods in Settings, then set your budget.",
                         style: Centre.listText.copyWith(fontSize: 14.5.sp, color: Colors.blueGrey),
                       )
-                    : BarGraphBoxes(monthInfo: monthInfo, perDollarWidth: perDollarWidth),
+                    : BarGraphBoxes(month: monthInfo.month),
               ],
             ),
           ),

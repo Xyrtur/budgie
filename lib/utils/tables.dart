@@ -35,9 +35,7 @@ class FixedCosts extends Table {
 class BudgetPeriods extends Table {
   late final id = integer().autoIncrement()();
   late final startDate = dateTime()();
-  late final Column<DateTime> endDate = dateTime().nullable().check(
-    endDate.isNull() | endDate.isBiggerThan(startDate),
-  )();
+  late final Column<DateTime> endDate = dateTime().check(endDate.isBiggerThan(startDate))();
 }
 
 class CategoryBudgetLimits extends Table {

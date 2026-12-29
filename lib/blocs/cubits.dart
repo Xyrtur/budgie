@@ -68,12 +68,16 @@ class AddingDateRangeCubit extends Cubit<List<DateTime?>> {
   AddingDateRangeCubit() : super([null, null]);
   // state
 
-  void updateDate(DateTime? newDate, bool isStartDate) {
+  void updateDate(DateTime newDate, bool isStartDate) {
     if (isStartDate) {
       emit([newDate, state[1]]);
     } else {
       emit([state[0], newDate]);
     }
+  }
+
+  void clear() {
+    emit([null, null]);
   }
 }
 
@@ -97,6 +101,10 @@ class LiveBudgetTotalTrackerCubit extends Cubit<double> {
 class FixedCostFieldKeysCubit extends Cubit<List<GlobalKey<FixedFormFieldRowState>>> {
   final List<GlobalKey<FixedFormFieldRowState>> keyList;
   FixedCostFieldKeysCubit(this.keyList) : super(keyList);
+
+  void updateList(List<GlobalKey<FixedFormFieldRowState>> newList) {
+    emit(newList);
+  }
 
   void add() {
     emit([...state, GlobalKey<FixedFormFieldRowState>()]);
@@ -139,6 +147,10 @@ class CategoryBoxKeysCubit extends Cubit<List<GlobalKey<CategoryBoxState>>> {
   final List<GlobalKey<CategoryBoxState>> keys;
   CategoryBoxKeysCubit(this.keys) : super(keys);
 
+  void updateList(List<GlobalKey<CategoryBoxState>> newList) {
+    emit(newList);
+  }
+
   void add() {
     emit([...state, GlobalKey<CategoryBoxState>()]);
   }
@@ -154,6 +166,10 @@ class CategoryBoxTextsCubit extends Cubit<Map<String, String>> {
   // category name and budget limit for category
   final Map<String, String> categoryBoxTexts;
   CategoryBoxTextsCubit(this.categoryBoxTexts) : super(categoryBoxTexts);
+
+  void resetMap(Map<String, String> newMap) {
+    emit(newMap);
+  }
 
   void update({required String categoryName, required String categoryLimit}) {
     final newMap = {...state};

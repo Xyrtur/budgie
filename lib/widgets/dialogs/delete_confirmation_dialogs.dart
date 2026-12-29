@@ -32,7 +32,7 @@ class _DeleteCategoryDialogState extends State<DeleteCategoryDialog> {
   @override
   void initState() {
     super.initState();
-    categoriesToChooseFrom = context.read<SettingsBloc>().categories;
+    categoriesToChooseFrom = context.read<SettingsBloc>().categories.toList();
 
     for (final category in context.read<SettingsBloc>().categories) {
       if (category.name == (widget.isExpense ? "Other Expenses" : "Other Incomes")) {
@@ -46,12 +46,12 @@ class _DeleteCategoryDialogState extends State<DeleteCategoryDialog> {
 
   @override
   Widget build(BuildContext context) {
-    // TODO: Make it look better once in testing
     return AlertDialog(
       backgroundColor: Centre.dialogBgColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
       elevation: 1,
-      insetPadding: EdgeInsets.symmetric(horizontal: 15.w),
+      contentPadding: EdgeInsets.symmetric(horizontal: 4.w),
+      insetPadding: EdgeInsets.symmetric(horizontal: 10.w),
       content: BlocBuilder<SettingsBloc, SettingsState>(
         builder: (_, settingsState) {
           return ClipRRect(
@@ -67,121 +67,139 @@ class _DeleteCategoryDialogState extends State<DeleteCategoryDialog> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text("Are you sure?", style: Centre.semiTitleText),
-                      Text("Delete \"${widget.categoryName}\"?"),
-                      SizedBox(
-                        height: 50.h,
-                        child: Row(
-                          children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                border: transferToCategoryId == null
-                                    ? null
-                                    : BoxBorder.all(color: Centre.accentColor, width: 2),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Column(
-                                children: [
-                                  Text("Move ${widget.categoryName}'s transactions into another category?"),
-                                  Expanded(
-                                    child: Container(
-                                      margin: EdgeInsets.symmetric(horizontal: 2.w),
-                                      padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 3.w),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF232536),
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: RawScrollbar(
-                                        padding: EdgeInsets.symmetric(vertical: 2.h),
-                                        interactive: false,
-                                        trackVisibility: true,
-                                        thumbVisibility: true,
-                                        controller: scrollController,
-                                        thumbColor: Centre.primaryColor.withAlpha(200),
-                                        radius: const Radius.circular(8),
-                                        thickness: 0.5.h,
-                                        child: SingleChildScrollView(
-                                          controller: scrollController,
-                                          scrollDirection: Axis.vertical,
-                                          child: Column(
-                                            children: [
-                                              for (final category in categoriesToChooseFrom)
-                                                Material(
-                                                  color: Colors.transparent,
-                                                  child: InkWell(
-                                                    onTap: () {
-                                                      setState(() {
-                                                        transferToCategoryId = category.id;
-                                                      });
-                                                    },
-                                                    splashColor: Centre.bgSplashColor,
-                                                    highlightColor: Centre.bgSplashColor,
-                                                    borderRadius: BorderRadius.circular(8),
-                                                    child: Ink(
-                                                      child: Text(
-                                                        category.name,
-                                                        style: Centre.listText.copyWith(color: Color(category.color)),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                            ],
+                      Text("Are you sure?", style: Centre.titleText),
+                      SizedBox(height: 1.h),
+                      Text("Delete \"${widget.categoryName}\"?", style: Centre.semiTitle2Text),
+                      SizedBox(height: 2.h),
+                      Text(
+                        "Move ${widget.categoryName}'s transactions into another category?",
+                        style: Centre.listText,
+                        textAlign: TextAlign.center,
+                        maxLines: 3,
+                      ),
+                      Container(
+                        margin: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
+                        padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 3.w),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF232536),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: RawScrollbar(
+                          padding: EdgeInsets.symmetric(horizontal: 2.w),
+                          interactive: false,
+                          trackVisibility: true,
+                          thumbVisibility: true,
+                          controller: scrollController,
+                          thumbColor: Centre.primaryColor.withAlpha(200),
+                          radius: const Radius.circular(8),
+                          thickness: 0.5.h,
+                          child: SingleChildScrollView(
+                            controller: scrollController,
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (final category in categoriesToChooseFrom)
+                                  Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      onTap: () {
+                                        setState(() {
+                                          transferToCategoryId = category.id;
+                                        });
+                                      },
+                                      splashColor: Centre.bgSplashColor,
+                                      highlightColor: Centre.bgSplashColor,
+                                      borderRadius: BorderRadius.circular(8),
+
+                                      child: Padding(
+                                        padding: EdgeInsets.only(bottom: 2.h),
+                                        child: Ink(
+                                          decoration: BoxDecoration(
+                                            border: transferToCategoryId == category.id
+                                                ? BoxBorder.all(color: Centre.accentColor, width: 2)
+                                                : null,
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.5.h),
+                                          child: Text(
+                                            category.name,
+                                            style: Centre.listText.copyWith(color: Color(category.color)),
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 1.h),
+                      Text("or", style: Centre.semiTitleText, textAlign: TextAlign.center),
+                      SizedBox(height: 1.5.h),
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () {
+                            setState(() {
+                              transferToCategoryId = null;
+                            });
+                          },
+
+                          splashColor: Centre.bgSplashColor,
+                          highlightColor: Centre.bgSplashColor,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Ink(
+                            decoration: BoxDecoration(
+                              color: const Color.fromARGB(255, 34, 36, 51),
+
+                              border: transferToCategoryId != null
+                                  ? null
+                                  : BoxBorder.all(color: Centre.accentColor, width: 2),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text("Delete", style: Centre.semiTitle2Text.copyWith(color: Colors.red)),
+                                  SizedBox(height: 0.5.h),
+
+                                  Text(
+                                    "Delete ${widget.categoryName}'s transactions. ",
+                                    style: Centre.listText.copyWith(color: const Color.fromARGB(255, 150, 150, 150)),
+                                  ),
+                                  SizedBox(height: 0.5.h),
+                                  Text(
+                                    "This cannot be undone. Backup if needed",
+                                    textAlign: TextAlign.center,
+                                    style: Centre.listText.copyWith(color: const Color.fromARGB(255, 150, 150, 150)),
+                                  ),
                                 ],
                               ),
                             ),
-
-                            Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                onTap: () {
-                                  setState(() {
-                                    transferToCategoryId = null;
-                                  });
-                                },
-
-                                splashColor: Centre.bgSplashColor,
-                                highlightColor: Centre.bgSplashColor,
-                                borderRadius: BorderRadius.circular(8),
-                                child: Ink(
-                                  decoration: BoxDecoration(
-                                    border: transferToCategoryId != null
-                                        ? null
-                                        : BoxBorder.all(color: Centre.accentColor, width: 2),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text("Delete ${widget.categoryName}'s transactions. "),
-                                      Text("This cannot be undone. Backup if needed"),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
+                      SizedBox(height: 2.h),
 
                       Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          GestureDetector(
-                            onTap: () {
+                          TextButton(
+                            onPressed: () {
                               Navigator.pop(context);
                             },
                             child: Text("Cancel"),
                           ),
-                          GestureDetector(
-                            onTap: () {
+                          TextButton(
+                            onPressed: () {
                               context.read<SettingsBloc>().add(
                                 DeleteCategory(id: widget.categoryId, transferToCategoryId: transferToCategoryId),
                               );
+                              Navigator.pop(context);
                             },
                             child: Text("OK"),
                           ),

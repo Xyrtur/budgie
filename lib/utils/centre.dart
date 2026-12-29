@@ -18,6 +18,15 @@ class Centre {
   static Color buttonBorderColor = const Color(0xFF363B56);
   static Color errorColor = const Color.fromARGB(255, 215, 65, 90);
 
+  static const List<Color> greyPalette = [
+    Color(0xFF858585),
+    Color(0xFFB9B9B9),
+    Color(0xFF797979),
+    Color(0xFF919191),
+    Color(0xFFE1E1E1),
+    Color(0xFF6D6D6D),
+  ];
+
   static const List<Color> colors = [
     Color(0xffffa69e),
     Color(0xffe77b69),

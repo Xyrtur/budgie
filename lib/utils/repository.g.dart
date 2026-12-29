@@ -792,11 +792,10 @@ class $BudgetPeriodsTable extends BudgetPeriods
   late final GeneratedColumn<DateTime> endDate = GeneratedColumn<DateTime>(
     'end_date',
     aliasedName,
-    true,
-    check: () =>
-        endDate.isNull() | ComparableExpr(endDate).isBiggerThan(startDate),
+    false,
+    check: () => ComparableExpr(endDate).isBiggerThan(startDate),
     type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
+    requiredDuringInsert: true,
   );
   @override
   List<GeneratedColumn> get $columns => [id, startDate, endDate];
@@ -828,6 +827,8 @@ class $BudgetPeriodsTable extends BudgetPeriods
         _endDateMeta,
         endDate.isAcceptableOrUnknown(data['end_date']!, _endDateMeta),
       );
+    } else if (isInserting) {
+      context.missing(_endDateMeta);
     }
     return context;
   }
@@ -849,7 +850,7 @@ class $BudgetPeriodsTable extends BudgetPeriods
       endDate: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}end_date'],
-      ),
+      )!,
     );
   }
 
@@ -862,16 +863,18 @@ class $BudgetPeriodsTable extends BudgetPeriods
 class BudgetPeriod extends DataClass implements Insertable<BudgetPeriod> {
   final int id;
   final DateTime startDate;
-  final DateTime? endDate;
-  const BudgetPeriod({required this.id, required this.startDate, this.endDate});
+  final DateTime endDate;
+  const BudgetPeriod({
+    required this.id,
+    required this.startDate,
+    required this.endDate,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['start_date'] = Variable<DateTime>(startDate);
-    if (!nullToAbsent || endDate != null) {
-      map['end_date'] = Variable<DateTime>(endDate);
-    }
+    map['end_date'] = Variable<DateTime>(endDate);
     return map;
   }
 
@@ -879,9 +882,7 @@ class BudgetPeriod extends DataClass implements Insertable<BudgetPeriod> {
     return BudgetPeriodsCompanion(
       id: Value(id),
       startDate: Value(startDate),
-      endDate: endDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(endDate),
+      endDate: Value(endDate),
     );
   }
 
@@ -893,7 +894,7 @@ class BudgetPeriod extends DataClass implements Insertable<BudgetPeriod> {
     return BudgetPeriod(
       id: serializer.fromJson<int>(json['id']),
       startDate: serializer.fromJson<DateTime>(json['startDate']),
-      endDate: serializer.fromJson<DateTime?>(json['endDate']),
+      endDate: serializer.fromJson<DateTime>(json['endDate']),
     );
   }
   @override
@@ -902,19 +903,16 @@ class BudgetPeriod extends DataClass implements Insertable<BudgetPeriod> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'startDate': serializer.toJson<DateTime>(startDate),
-      'endDate': serializer.toJson<DateTime?>(endDate),
+      'endDate': serializer.toJson<DateTime>(endDate),
     };
   }
 
-  BudgetPeriod copyWith({
-    int? id,
-    DateTime? startDate,
-    Value<DateTime?> endDate = const Value.absent(),
-  }) => BudgetPeriod(
-    id: id ?? this.id,
-    startDate: startDate ?? this.startDate,
-    endDate: endDate.present ? endDate.value : this.endDate,
-  );
+  BudgetPeriod copyWith({int? id, DateTime? startDate, DateTime? endDate}) =>
+      BudgetPeriod(
+        id: id ?? this.id,
+        startDate: startDate ?? this.startDate,
+        endDate: endDate ?? this.endDate,
+      );
   BudgetPeriod copyWithCompanion(BudgetPeriodsCompanion data) {
     return BudgetPeriod(
       id: data.id.present ? data.id.value : this.id,
@@ -947,7 +945,7 @@ class BudgetPeriod extends DataClass implements Insertable<BudgetPeriod> {
 class BudgetPeriodsCompanion extends UpdateCompanion<BudgetPeriod> {
   final Value<int> id;
   final Value<DateTime> startDate;
-  final Value<DateTime?> endDate;
+  final Value<DateTime> endDate;
   const BudgetPeriodsCompanion({
     this.id = const Value.absent(),
     this.startDate = const Value.absent(),
@@ -956,8 +954,9 @@ class BudgetPeriodsCompanion extends UpdateCompanion<BudgetPeriod> {
   BudgetPeriodsCompanion.insert({
     this.id = const Value.absent(),
     required DateTime startDate,
-    this.endDate = const Value.absent(),
-  }) : startDate = Value(startDate);
+    required DateTime endDate,
+  }) : startDate = Value(startDate),
+       endDate = Value(endDate);
   static Insertable<BudgetPeriod> custom({
     Expression<int>? id,
     Expression<DateTime>? startDate,
@@ -973,7 +972,7 @@ class BudgetPeriodsCompanion extends UpdateCompanion<BudgetPeriod> {
   BudgetPeriodsCompanion copyWith({
     Value<int>? id,
     Value<DateTime>? startDate,
-    Value<DateTime?>? endDate,
+    Value<DateTime>? endDate,
   }) {
     return BudgetPeriodsCompanion(
       id: id ?? this.id,
@@ -4189,13 +4188,13 @@ typedef $$BudgetPeriodsTableCreateCompanionBuilder =
     BudgetPeriodsCompanion Function({
       Value<int> id,
       required DateTime startDate,
-      Value<DateTime?> endDate,
+      required DateTime endDate,
     });
 typedef $$BudgetPeriodsTableUpdateCompanionBuilder =
     BudgetPeriodsCompanion Function({
       Value<int> id,
       Value<DateTime> startDate,
-      Value<DateTime?> endDate,
+      Value<DateTime> endDate,
     });
 
 final class $$BudgetPeriodsTableReferences
@@ -4457,7 +4456,7 @@ class $$BudgetPeriodsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<DateTime> startDate = const Value.absent(),
-                Value<DateTime?> endDate = const Value.absent(),
+                Value<DateTime> endDate = const Value.absent(),
               }) => BudgetPeriodsCompanion(
                 id: id,
                 startDate: startDate,
@@ -4467,7 +4466,7 @@ class $$BudgetPeriodsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 required DateTime startDate,
-                Value<DateTime?> endDate = const Value.absent(),
+                required DateTime endDate,
               }) => BudgetPeriodsCompanion.insert(
                 id: id,
                 startDate: startDate,

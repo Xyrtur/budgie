@@ -3,10 +3,10 @@
 import 'package:budgie/blocs/budget_settings_bloc.dart';
 import 'package:budgie/blocs/cubits.dart';
 import 'package:budgie/blocs/settings_bloc.dart';
+import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/models/budget_period_models.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
-import 'package:budgie/utils/repository.dart';
 import 'package:budgie/widgets/budget_planning/category_box.dart';
 import 'package:budgie/widgets/budget_planning/fixed_formfield_row.dart';
 import 'package:budgie/widgets/dialogs/date_range_dropdown_menu.dart';
@@ -20,7 +20,6 @@ class BudgetPlanningPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    late BudgetPeriod periodInfo;
     return BlocBuilder<SettingsBloc, SettingsState>(
       buildWhen: (previous, current) => current is SettingsInitial || current is SettingsTogglesUpdated,
       builder: (_, settingsState) {
@@ -35,6 +34,8 @@ class BudgetPlanningPage extends StatelessWidget {
                 child: BlocBuilder<BudgetSettingsBloc, BudgetSettingsState>(
                   buildWhen: (previous, current) => current is BudgetPeriodOpened || current is NoBudgetsAvailable,
                   builder: (_, budgetPeriodState) {
+                    BudgetPeriodInfo periodInfo = (budgetPeriodState as BudgetPeriodOpened).periodInfo;
+
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
@@ -56,7 +57,7 @@ class BudgetPlanningPage extends StatelessWidget {
                           )
                         else ...[
                           DateRangeDropDownMenu(
-                            initialDateSelected: (budgetPeriodState as BudgetPeriodOpened).periodInfo.info,
+                            initialDateSelected: budgetPeriodState.periodInfo.info,
                             availablePeriods: budgetPeriodState.availablePeriods,
                           ),
 
@@ -129,10 +130,39 @@ class BudgetPlanningPage extends StatelessWidget {
 
                           Text("Category Limits", style: Centre.titleText),
                           SizedBox(height: 3.h),
-                          BlocConsumer<BudgetSettingsBloc, BudgetSettingsState>(
+                          BlocListener<BudgetSettingsBloc, BudgetSettingsState>(
                             listener: (context, state) {
                               if (state is BudgetPeriodOpened) {
-                                periodInfo = state.periodInfo.info;
+                                periodInfo =
+                                    (context.read<BudgetSettingsBloc>().state as BudgetPeriodOpened).periodInfo;
+
+                                // Reset FixedLabelsAndCostsCubit
+                                List<String> newList = [];
+                                for (FixedCostLimit fixedCost in periodInfo.fixedCostLimits) {
+                                  newList.addAll([fixedCost.name, (fixedCost.limit / 100).toStringAsFixed(2)]);
+                                }
+                                context.read<FixedLabelsAndCostsCubit>().updateList(newList);
+
+                                // Reset FixedCostFieldKeysCubit
+                                List<GlobalKey<FixedFormFieldRowState>> newFixedKeysList = [];
+                                for (int i = 0; i < periodInfo.fixedCostLimits.length; i++) {
+                                  newFixedKeysList.add(GlobalKey<FixedFormFieldRowState>());
+                                }
+                                context.read<FixedCostFieldKeysCubit>().updateList(newFixedKeysList);
+
+                                // Reset CategoryBoxKeysCubit
+                                List<GlobalKey<CategoryBoxState>> newCatKeysList = [];
+                                for (int i = 0; i < periodInfo.categoryLimitCosts.length; i++) {
+                                  newCatKeysList.add(GlobalKey<CategoryBoxState>());
+                                }
+                                context.read<CategoryBoxKeysCubit>().updateList(newCatKeysList);
+
+                                // Reset CategoryBoxTextsCubit
+                                Map<String, String> newMap = {};
+                                for (CategoryLimit categoryLimit in periodInfo.categoryLimitCosts) {
+                                  newMap[categoryLimit.name] = (categoryLimit.limit / 100).toStringAsFixed(2);
+                                }
+                                context.read<CategoryBoxTextsCubit>().resetMap(newMap);
                               }
                               if (state is BudgetPeriodSaving) {
                                 List<FixedCostLimit> newFixedCosts = [];
@@ -178,41 +208,47 @@ class BudgetPlanningPage extends StatelessWidget {
                                 context.read<BudgetSettingsBloc>().add(
                                   BudgetInfoActualSave(
                                     BudgetPeriodInfo(
-                                      info: periodInfo,
+                                      info: periodInfo.info,
                                       fixedCostLimits: newFixedCosts,
                                       categoryLimitCosts: newCategoryLimits,
                                     ),
                                   ),
                                 );
+                                final snackBar = SnackBar(
+                                  content: Text('Budget saved', style: Centre.listText, textAlign: TextAlign.center),
+                                  backgroundColor: Centre.cardColor,
+                                  width: 40.w,
+                                  behavior: SnackBarBehavior.floating,
+                                  duration: Duration(seconds: 2),
+                                );
+
+                                ScaffoldMessenger.of(context).showSnackBar(snackBar);
+                                context.read<SpendingOverviewBloc>().add(BudgetPeriodsUpdated());
                               }
                             },
-                            buildWhen: (previous, current) => current is BudgetPeriodOpened,
-                            builder: (_, budgetSettingsState) {
-                              return BlocBuilder<CategoryBoxKeysCubit, List<GlobalKey<CategoryBoxState>>>(
-                                builder: (_, categoryBoxKeys) {
-                                  return BlocBuilder<CategoryBoxTextsCubit, Map<String, String>>(
-                                    builder: (_, categoryBoxTexts) {
-                                      final periodInfo = (budgetSettingsState as BudgetPeriodOpened).periodInfo;
-
-                                      return Wrap(
-                                        alignment: WrapAlignment.center,
-                                        crossAxisAlignment: WrapCrossAlignment.center,
-                                        spacing: 3.w,
-                                        runSpacing: 5.h,
-                                        children: [
-                                          for (int i = 0; i < periodInfo.categoryLimitCosts.length; i++)
-                                            CategoryBox(
-                                              textFieldKey: categoryBoxKeys[i],
-                                              categoryLimitInfo: periodInfo.categoryLimitCosts[i],
-                                            ),
-                                        ],
-                                      );
-                                    },
-                                  );
-                                },
-                              );
-                            },
+                            child: BlocBuilder<CategoryBoxKeysCubit, List<GlobalKey<CategoryBoxState>>>(
+                              builder: (_, categoryBoxKeys) {
+                                return BlocBuilder<CategoryBoxTextsCubit, Map<String, String>>(
+                                  builder: (_, categoryBoxTexts) {
+                                    return Wrap(
+                                      alignment: WrapAlignment.center,
+                                      crossAxisAlignment: WrapCrossAlignment.center,
+                                      spacing: 3.w,
+                                      runSpacing: 5.h,
+                                      children: [
+                                        for (int i = 0; i < periodInfo.categoryLimitCosts.length; i++)
+                                          CategoryBox(
+                                            textFieldKey: categoryBoxKeys[i],
+                                            categoryLimitInfo: periodInfo.categoryLimitCosts[i],
+                                          ),
+                                      ],
+                                    );
+                                  },
+                                );
+                              },
+                            ),
                           ),
+
                           SizedBox(height: MediaQuery.of(context).viewInsets.bottom > 0 ? 2.h : 18.h),
                         ],
                       ],

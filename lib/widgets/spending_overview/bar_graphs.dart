@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:budgie/blocs/settings_bloc.dart';
+import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/models/transaction_models.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/utils/repository.dart';
@@ -10,10 +11,9 @@ import 'package:flutter/widgets.dart';
 import 'package:sizer/sizer.dart';
 
 class BarGraphBoxes extends StatefulWidget {
-  final MonthTransactions monthInfo;
-  final double perDollarWidth;
+  final int month;
 
-  const BarGraphBoxes({super.key, required this.monthInfo, required this.perDollarWidth});
+  const BarGraphBoxes({super.key, required this.month});
 
   @override
   State<BarGraphBoxes> createState() => _BarGraphBoxesState();
@@ -25,7 +25,7 @@ class _BarGraphBoxesState extends State<BarGraphBoxes> with TickerProviderStateM
     vsync: this,
   );
   late final Animation<double> animation = CurvedAnimation(parent: controller, curve: Curves.fastLinearToSlowEaseIn);
-  late final includeFixedCosts;
+  late final bool includeFixedCosts;
 
   @override
   void initState() {
@@ -42,113 +42,89 @@ class _BarGraphBoxesState extends State<BarGraphBoxes> with TickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        AnimatedBuilder(
-          animation: animation,
-          builder: (context, child) {
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width:
-                    (widget.monthInfo.totalMoneyWidth * widget.perDollarWidth > Centre.listViewBarGraphWidth
-                        ? Centre.maxBarGraphWidth
-                        : Centre.listViewBarGraphWidth) *
-                    animation.value,
-                child: child,
-              ),
-            );
-          },
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              if (includeFixedCosts)
-                for (FixedCost fixedCost in widget.monthInfo.fixedCosts ?? [])
-                  Container(
-                    height: 1.8.h,
-                    width: fixedCost.amount * widget.perDollarWidth,
-                    color: Color.fromARGB(
-                      255,
-                      Random(fixedCost.amount.toInt()).nextInt(156) + 50,
-                      Random(fixedCost.amount.toInt()).nextInt(156) + 50,
-                      Random(fixedCost.amount.toInt()).nextInt(156) + 50,
-                    ),
+    return BlocBuilder<SpendingOverviewBloc, SpendingOverviewState>(
+      buildWhen: (previous, current) => current is ListOverviewState,
+      builder: (_, state) {
+        MonthTransactions monthInfo = (state as ListOverviewState).monthTransactions[widget.month - 1];
+        List<CategoryTransactions> sortedExpenseCategories =
+            [...monthInfo.categories].where((cat) => cat.category.isExpense).toList()
+              ..sort((a, b) => a.category.position.compareTo(b.category.position));
+        double perDollarWidth = state.perDollarWidth;
+        return Column(
+          children: [
+            AnimatedBuilder(
+              animation: animation,
+              builder: (context, child) {
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    width:
+                        (monthInfo.totalMoneyWidth * perDollarWidth > Centre.listViewBarGraphWidth
+                            ? Centre.maxBarGraphWidth
+                            : Centre.listViewBarGraphWidth) *
+                        animation.value,
+                    child: child,
                   ),
+                );
+              },
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (includeFixedCosts)
+                    for (int i = 0; i < (monthInfo.fixedCosts?.length ?? 0); i++)
+                      Container(
+                        height: 1.8.h,
+                        width: monthInfo.fixedCosts![i].amount * perDollarWidth,
+                        color: Centre.greyPalette[i % Centre.greyPalette.length],
+                      ),
 
-              for (CategoryTransactions categoryInfo in widget.monthInfo.categories)
-                !categoryInfo.category.isExpense
-                    ? SizedBox()
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            height: 1.8.h,
-                            width: categoryInfo.total * widget.perDollarWidth,
+                  for (CategoryTransactions categoryInfo in sortedExpenseCategories)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          height: 1.8.h,
+                          width: categoryInfo.total * perDollarWidth,
 
-                            decoration: BoxDecoration(color: Color(categoryInfo.category.color)),
-                            child: categoryInfo.total > categoryInfo.limit && categoryInfo.limit != 0
-                                ? CustomPaint(
-                                    painter: DiagonalStripesPainter(
-                                      color: const Color.fromARGB(255, 242, 91, 80),
-                                      spacing: 16,
-                                      lineWidth: 2,
-                                    ),
-                                  )
-                                : null,
-                          ),
-                          Container(
-                            height: 1.8.h,
-                            width:
-                                (categoryInfo.total >= categoryInfo.limit
-                                    ? 0
-                                    : categoryInfo.limit - categoryInfo.total) *
-                                widget.perDollarWidth,
-                            child: CustomPaint(
-                              painter: DotPatternPainter(
-                                dotColor: Color(categoryInfo.category.color),
-                                spacing: 16,
-                                radius: 2,
-                              ),
+                          decoration: BoxDecoration(color: Color(categoryInfo.category.color)),
+                          child: categoryInfo.total > categoryInfo.limit && categoryInfo.limit != 0
+                              ? CustomPaint(
+                                  painter: DiagonalStripesPainter(
+                                    color: const Color.fromARGB(255, 242, 91, 80),
+                                    spacing: 16,
+                                    lineWidth: 2,
+                                  ),
+                                )
+                              : null,
+                        ),
+                        Container(
+                          height: 1.8.h,
+                          width:
+                              (categoryInfo.total >= categoryInfo.limit ? 0 : categoryInfo.limit - categoryInfo.total) *
+                              perDollarWidth,
+                          child: CustomPaint(
+                            painter: DotPatternPainter(
+                              dotColor: Color(categoryInfo.category.color),
+                              spacing: 16,
+                              radius: 2,
                             ),
                           ),
-                        ],
-                      ),
-            ],
-          ),
-        ),
-        SizedBox(height: 1.h),
-        SizedBox(
-          width: 90.w,
-          child: Wrap(
-            spacing: 3.w,
-            runSpacing: 0.4.h,
-            children: [
-              for (FixedCost fixedCost in widget.monthInfo.fixedCosts ?? [])
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      height: 0.6.h,
-                      width: 0.6.h,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(9),
-                        color: Color.fromARGB(
-                          255,
-                          Random(fixedCost.amount.toInt()).nextInt(156) + 50,
-                          Random(fixedCost.amount.toInt()).nextInt(156) + 50,
-                          Random(fixedCost.amount.toInt()).nextInt(156) + 50,
                         ),
-                      ),
-
-                      margin: EdgeInsets.only(right: 1.w),
+                      ],
                     ),
-                    Text("\$${fixedCost.amount}"),
-                  ],
-                ),
-              for (CategoryTransactions categoryInfo in widget.monthInfo.categories)
-                !categoryInfo.category.isExpense
-                    ? SizedBox()
-                    : Row(
+                ],
+              ),
+            ),
+            SizedBox(height: 1.h),
+            SizedBox(
+              width: 90.w,
+              child: Wrap(
+                spacing: 3.w,
+                runSpacing: 0.4.h,
+                children: [
+                  if (includeFixedCosts)
+                    for (int i = 0; i < (monthInfo.fixedCosts?.length ?? 0); i++)
+                      Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
@@ -156,18 +132,37 @@ class _BarGraphBoxesState extends State<BarGraphBoxes> with TickerProviderStateM
                             width: 0.6.h,
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(9),
-                              color: Color(categoryInfo.category.color),
+                              color: Centre.greyPalette[i % Centre.greyPalette.length],
                             ),
 
                             margin: EdgeInsets.only(right: 1.w),
                           ),
-                          Text("\$${(categoryInfo.total / 100).toStringAsFixed(2)}"),
+                          Text("\$${(monthInfo.fixedCosts![i].amount / 100).toStringAsFixed(2)}"),
                         ],
                       ),
-            ],
-          ),
-        ),
-      ],
+                  for (CategoryTransactions categoryInfo in sortedExpenseCategories)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          height: 0.6.h,
+                          width: 0.6.h,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(9),
+                            color: Color(categoryInfo.category.color),
+                          ),
+
+                          margin: EdgeInsets.only(right: 1.w),
+                        ),
+                        Text("\$${(categoryInfo.total / 100).toStringAsFixed(2)}"),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

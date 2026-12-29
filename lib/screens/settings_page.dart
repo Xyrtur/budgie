@@ -1,4 +1,5 @@
 import 'package:budgie/blocs/settings_bloc.dart';
+import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/screens/landing_pageview.dart';
 import 'package:budgie/utils/centre.dart';
 import 'package:budgie/widgets/settings_page/budget_planning_periods_section.dart';
@@ -45,6 +46,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           GestureDetector(
                             onTap: () {
                               context.read<SettingsBloc>().add(IncludeFixedCostsToggled());
+                              context.read<SpendingOverviewBloc>().add(IncludeFixedCostsToggle());
                             },
                             child: Padding(
                               padding: EdgeInsets.only(top: 1.h),
