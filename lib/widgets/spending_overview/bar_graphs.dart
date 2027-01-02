@@ -1,10 +1,7 @@
-import 'dart:math';
-
 import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/blocs/spending_overview_bloc.dart';
 import 'package:budgie/models/transaction_models.dart';
 import 'package:budgie/utils/centre.dart';
-import 'package:budgie/utils/repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/widgets.dart';
@@ -78,39 +75,75 @@ class _BarGraphBoxesState extends State<BarGraphBoxes> with TickerProviderStateM
                         color: Centre.greyPalette[i % Centre.greyPalette.length],
                       ),
 
-                  for (CategoryTransactions categoryInfo in sortedExpenseCategories)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          height: 1.8.h,
-                          width: categoryInfo.total * perDollarWidth,
+                  for (var i = 0; i < sortedExpenseCategories.length; i++)
+                    Builder(
+                      builder: (context) {
+                        final categoryInfo = sortedExpenseCategories[i];
+                        final isLast = i == sortedExpenseCategories.length - 1;
+                        return Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.only(
+                                topRight: Radius.circular(
+                                  (categoryInfo.total > categoryInfo.limit && categoryInfo.limit != 0 ||
+                                          categoryInfo.limit == 0)
+                                      ? isLast
+                                            ? 8
+                                            : 0
+                                      : 8,
+                                ),
+                                bottomRight: Radius.circular(
+                                  (categoryInfo.total > categoryInfo.limit && categoryInfo.limit != 0 ||
+                                          categoryInfo.limit == 0)
+                                      ? isLast
+                                            ? 8
+                                            : 0
+                                      : 8,
+                                ),
+                              ),
 
-                          decoration: BoxDecoration(color: Color(categoryInfo.category.color)),
-                          child: categoryInfo.total > categoryInfo.limit && categoryInfo.limit != 0
-                              ? CustomPaint(
-                                  painter: DiagonalStripesPainter(
-                                    color: const Color.fromARGB(255, 242, 91, 80),
-                                    spacing: 16,
-                                    lineWidth: 2,
-                                  ),
-                                )
-                              : null,
-                        ),
-                        Container(
-                          height: 1.8.h,
-                          width:
-                              (categoryInfo.total >= categoryInfo.limit ? 0 : categoryInfo.limit - categoryInfo.total) *
-                              perDollarWidth,
-                          child: CustomPaint(
-                            painter: DotPatternPainter(
-                              dotColor: Color(categoryInfo.category.color),
-                              spacing: 16,
-                              radius: 2,
+                              child: Container(
+                                height: 1.8.h,
+                                width:
+                                    (categoryInfo.total > categoryInfo.limit && categoryInfo.limit != 0
+                                        ? categoryInfo.limit
+                                        : categoryInfo.total) *
+                                    perDollarWidth,
+
+                                color: Color(categoryInfo.category.color),
+                                child: categoryInfo.total > categoryInfo.limit && categoryInfo.limit != 0
+                                    ? CustomPaint(
+                                        painter: DiagonalStripesPainter(
+                                          color: const Color.fromARGB(255, 195, 7, 20),
+                                          spacing: 13,
+                                          lineWidth: 1.5,
+                                        ),
+                                      )
+                                    : null,
+                              ),
                             ),
-                          ),
-                        ),
-                      ],
+                            ClipRRect(
+                              borderRadius: BorderRadius.only(
+                                topRight: Radius.circular(categoryInfo.total < categoryInfo.limit && isLast ? 8 : 0),
+                                bottomRight: Radius.circular(categoryInfo.total < categoryInfo.limit && isLast ? 8 : 0),
+                              ),
+                              child: Container(
+                                height: 1.8.h,
+                                width:
+                                    (categoryInfo.total >= categoryInfo.limit
+                                        ? 0
+                                        : categoryInfo.limit - categoryInfo.total) *
+                                    perDollarWidth,
+                                color: Color(categoryInfo.category.color).withValues(alpha: 0.05),
+                                child: CustomPaint(
+                                  painter: DotPatternPainter(dotColor: Color(categoryInfo.category.color)),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                 ],
               ),
@@ -168,18 +201,23 @@ class _BarGraphBoxesState extends State<BarGraphBoxes> with TickerProviderStateM
 }
 
 class DotPatternPainter extends CustomPainter {
-  const DotPatternPainter({required this.dotColor, this.spacing = 16, this.radius = 2});
+  const DotPatternPainter({required this.dotColor, this.spacing = 5, this.radius = 1.3});
   final Color dotColor;
   final double spacing;
   final double radius;
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = dotColor
+      ..color = dotColor.withValues(alpha: 0.85)
       ..style = PaintingStyle.fill;
-    for (double y = spacing / 2; y < size.height; y += spacing) {
-      for (double x = spacing / 2; x < size.width; x += spacing) {
-        canvas.drawCircle(Offset(x, y), radius, paint);
+    var row = 0;
+    for (double y = spacing / 2 - 1; y < size.height; y += spacing, row++) {
+      final xOffset = row.isEven ? 0.0 : spacing / 4;
+      var column = 0;
+      for (double x = (spacing + 2) / 2 + xOffset - 3; x < size.width; x += spacing + 2, column++) {
+        if ((row + column).isEven) {
+          canvas.drawCircle(Offset(x, y), radius, paint);
+        }
       }
     }
   }

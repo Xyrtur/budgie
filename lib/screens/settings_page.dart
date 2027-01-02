@@ -19,8 +19,14 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   final GlobalKey<FormState> categoriesFormKey = GlobalKey<FormState>();
-
+  final accountBalancesController = TextEditingController();
   final GlobalKey<FormState> savingsFormKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    accountBalancesController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -108,7 +114,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           BudgetPeriodsSection(),
                           SizedBox(height: 4.h),
 
-                          AccountBalancesSection(formKey: savingsFormKey),
+                          AccountBalancesSection(formKey: savingsFormKey, controller: accountBalancesController),
                           SizedBox(height: 15.h),
                         ],
                       ),

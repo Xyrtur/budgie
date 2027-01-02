@@ -75,7 +75,7 @@ class ExpensePlanningPage extends StatelessWidget {
                                         return BlocProvider.value(
                                           value: context.read<ExpensePlanBloc>(),
                                           child: DeleteConfirmationDialog(
-                                            type: DeletingFrom.transactions,
+                                            type: DeletingFrom.plans,
                                             id: state.plan.planId,
                                           ),
                                         );

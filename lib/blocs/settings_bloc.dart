@@ -62,6 +62,8 @@ class WarmModeToggled extends SettingsEvent {}
 
 class SettingsInitiate extends SettingsEvent {}
 
+class RefreshAccountBalance extends SettingsEvent {}
+
 abstract class SettingsState extends Equatable {
   final List<AccountBalance> accounts;
   final List<Category> categories;
@@ -253,6 +255,10 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
 
     on<ExpenseAccountToggled>((event, emit) async {
       await db.toggleExpenseAccount(event.accountId);
+      await refreshAccounts(emit);
+    });
+
+    on<RefreshAccountBalance>((event, emit) async {
       await refreshAccounts(emit);
     });
 

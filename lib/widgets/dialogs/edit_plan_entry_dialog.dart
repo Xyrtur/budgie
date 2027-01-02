@@ -89,7 +89,7 @@ class EditPlanEntryDialog extends StatelessWidget {
                                         return BlocProvider.value(
                                           value: context.read<ExpensePlanBloc>(),
                                           child: DeleteConfirmationDialog(
-                                            type: DeletingFrom.transactions,
+                                            type: DeletingFrom.planEntries,
                                             id: record!.entry.id,
                                             secondId: record!.entry.planId,
                                           ),

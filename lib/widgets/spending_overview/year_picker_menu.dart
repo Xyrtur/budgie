@@ -7,10 +7,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
 
 class YearPickerMenu extends StatefulWidget {
-  final int startYear;
-  final int endYear;
   final int initialYear;
-  const YearPickerMenu({super.key, required this.startYear, required this.endYear, required this.initialYear});
+
+  const YearPickerMenu({super.key, required this.initialYear});
 
   @override
   State<YearPickerMenu> createState() => YearPickerMenuState();
@@ -29,9 +28,6 @@ class YearPickerMenuState extends State<YearPickerMenu> with SingleTickerProvide
     controller = AnimationController(duration: const Duration(milliseconds: 150), vsync: this);
     heightAnimation = CurvedAnimation(parent: controller, curve: Curves.easeInOut);
     // Generate list of years
-    yearsToScroll = List<int>.generate(widget.endYear - widget.startYear + 1, (index) => widget.startYear + index);
-    int initialIndex = yearsToScroll.indexOf(widget.initialYear);
-    scrollController = FixedExtentScrollController(initialItem: initialIndex != -1 ? initialIndex : 0);
   }
 
   @override
@@ -43,8 +39,28 @@ class YearPickerMenuState extends State<YearPickerMenu> with SingleTickerProvide
 
   @override
   Widget build(BuildContext context) {
-    return Builder(
-      builder: (_) {
+    return BlocBuilder<SpendingOverviewBloc, SpendingOverviewState>(
+      builder: (_, state) {
+        int initialIndex = 0;
+        if (state is! ListLoadingState) {
+          yearsToScroll = List<int>.generate(
+            state.finalTxnYear - state.startTxnYear + 1,
+            (index) => state.startTxnYear + index,
+          );
+          final currentYear = DateTime.now().year;
+          if (!yearsToScroll.contains(currentYear)) {
+            var index = 0;
+            while (index < yearsToScroll.length && yearsToScroll[index] < currentYear) {
+              index++;
+            }
+            yearsToScroll.insert(index, currentYear);
+          }
+
+          initialIndex = yearsToScroll.indexOf((state as ListOverviewState).yearSelected);
+        }
+
+        scrollController = FixedExtentScrollController(initialItem: initialIndex);
+
         return Material(
           color: Colors.transparent,
           child: Ink(

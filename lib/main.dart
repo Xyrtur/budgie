@@ -40,6 +40,7 @@ class BudgieApp extends StatelessWidget {
           create: (_) => ImportCubit(db: repository),
           child: BlocBuilder<ImportCubit, BudgieDatabase>(
             builder: (_, db) {
+              final settingsBloc = SettingsBloc(db: repository);
               return RepositoryProvider<BudgieDatabase>.value(
                 value: db,
                 child: MultiBlocProvider(
@@ -47,13 +48,15 @@ class BudgieApp extends StatelessWidget {
                   providers: [
                     BlocProvider<NavbarCubit>(create: (context) => NavbarCubit(PageSelected.Overview)),
                     BlocProvider<FABIconCubit>(create: (context) => FABIconCubit()),
-                    BlocProvider<SpendingOverviewBloc>(create: (context) => SpendingOverviewBloc(db: repository)),
+                    BlocProvider<SpendingOverviewBloc>(
+                      create: (context) => SpendingOverviewBloc(db: repository, settingsBloc: settingsBloc),
+                    ),
                     BlocProvider<ExpensePlanBloc>(create: (context) => ExpensePlanBloc(db: repository)),
                     BlocProvider<BudgetSettingsBloc>(
                       lazy: false,
                       create: (context) => BudgetSettingsBloc(db: repository),
                     ),
-                    BlocProvider<SettingsBloc>(create: (context) => SettingsBloc(db: repository)),
+                    BlocProvider<SettingsBloc>(create: (context) => settingsBloc),
                   ],
 
                   child: const LandingPageView(),

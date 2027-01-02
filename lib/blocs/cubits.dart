@@ -256,7 +256,7 @@ class EditingState {
 }
 
 class EditingSavingsTextsCubit extends Cubit<EditingState> {
-  EditingSavingsTextsCubit() : super(EditingState(name: "", isEditingName: false));
+  EditingSavingsTextsCubit() : super(EditingState(name: "New Account", isEditingName: false));
 
   void selectText(String name, bool isEditingName) {
     emit(EditingState(name: name, isEditingName: isEditingName));

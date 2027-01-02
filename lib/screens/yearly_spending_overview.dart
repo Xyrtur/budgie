@@ -72,7 +72,9 @@ class _SpendingOverviewPageState extends State<SpendingOverviewPage> with Ticker
                                                     Text("Spending Graphview", style: Centre.titleText),
                                                     Spacer(),
 
-                                                    !isPortrait ? Expanded(child: Container(color: Colors.transparent)) : ToggleGraphviewButton(),
+                                                    !isPortrait
+                                                        ? Expanded(child: Container(color: Colors.transparent))
+                                                        : ToggleGraphviewButton(),
                                                   ],
                                                 ),
                                               ),
@@ -105,11 +107,7 @@ class _SpendingOverviewPageState extends State<SpendingOverviewPage> with Ticker
                                                 padding: EdgeInsets.only(left: 2.w, top: 2.h),
                                                 child: Text("Toggle Categories Shown", style: Centre.semiTitleText),
                                               ),
-                                              ToggleCategoryArea(
-                                                isPortrait: isPortrait,
-                                                categoriesToggled: state.categoriesToggled,
-                                                categories: state.categories,
-                                              ),
+                                              ToggleCategoryArea(isPortrait: isPortrait),
                                             ],
                                           ),
                                         )
@@ -117,13 +115,7 @@ class _SpendingOverviewPageState extends State<SpendingOverviewPage> with Ticker
                                           padding: EdgeInsets.only(right: 13.h, left: 2.w),
                                           child: Row(
                                             children: [
-                                              Expanded(
-                                                child: ToggleCategoryArea(
-                                                  isPortrait: isPortrait,
-                                                  categoriesToggled: (state as GraphOverviewState).categoriesToggled,
-                                                  categories: state.categories,
-                                                ),
-                                              ),
+                                              Expanded(child: ToggleCategoryArea(isPortrait: isPortrait)),
 
                                               SizedBox(
                                                 width: 60.h,
@@ -139,7 +131,7 @@ class _SpendingOverviewPageState extends State<SpendingOverviewPage> with Ticker
                                                         YearMultiSelectArea(
                                                           isPortrait: isPortrait,
                                                           expandWithinRow: true,
-                                                          yearsSelected: state.yearsSelected,
+                                                          yearsSelected: (state as GraphOverviewState).yearsSelected,
                                                         ),
                                                       ],
                                                     ),
@@ -151,7 +143,8 @@ class _SpendingOverviewPageState extends State<SpendingOverviewPage> with Ticker
                                                             .toList(),
                                                         pageController: widget.pageController,
                                                         isPortrait: isPortrait,
-                                                        yeartotals: state.yearTotals.values.toList()..sort((a, b) => a.year),
+                                                        yeartotals: state.yearTotals.values.toList()
+                                                          ..sort((a, b) => a.year),
                                                         categoriesToggled: state.categoriesToggled,
                                                         categories: state.categories,
                                                         toggleLandscapeOnPressed: () {

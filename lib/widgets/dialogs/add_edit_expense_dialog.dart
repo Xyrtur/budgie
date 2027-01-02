@@ -30,7 +30,7 @@ class AddEditExpenseDialog extends StatelessWidget {
   final TextEditingController nameController = TextEditingController();
   late final TextEditingController amountController = TextEditingController();
   final ScrollController scrollController = ScrollController();
-  final ValueNotifier<List<DateTime?>> dateResult = ValueNotifier<List<DateTime?>>([]);
+  final ValueNotifier<DateTime?> dateResult = ValueNotifier<DateTime?>(null);
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +38,7 @@ class AddEditExpenseDialog extends StatelessWidget {
     amountController.text = editingExpense == null ? "" : (editingExpense!.value / 100).toStringAsFixed(2);
 
     dateResult.addListener(() {
-      context.read<DatesSelectedCubit>().updateSingle(date: dateResult.value.first!);
+      context.read<DatesSelectedCubit>().updateSingle(date: dateResult.value!);
     });
 
     return AlertDialog(

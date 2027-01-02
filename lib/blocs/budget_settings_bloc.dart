@@ -48,12 +48,13 @@ class BudgetPeriodOpened extends BudgetSettingsState {
   const BudgetPeriodOpened(this.periodInfo, this.availablePeriods);
 
   @override
-  List<Object> get props => [periodInfo];
+  List<Object> get props => [periodInfo, availablePeriods];
 }
 
 class BudgetSettingsBloc extends Bloc<BudgetSettingsEvent, BudgetSettingsState> {
   final BudgieDatabase db;
   List<BudgetPeriod> availablePeriods = [];
+  int emissionId = 0;
 
   BudgetSettingsBloc({required this.db}) : super(BudgetPeriodLoading()) {
     on<BudgetSettingsRefresh>((event, emit) async {
@@ -63,7 +64,6 @@ class BudgetSettingsBloc extends Bloc<BudgetSettingsEvent, BudgetSettingsState> 
       } else {
         final initialPeriod = await db.getBudgetPeriodForToday();
         final initialPeriodInfo = await db.getBudgetPeriodInfo(initialPeriod?.id ?? availablePeriods.first.id);
-
         emit(BudgetPeriodOpened(initialPeriodInfo, availablePeriods));
       }
     });

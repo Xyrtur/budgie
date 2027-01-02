@@ -1,4 +1,3 @@
-import 'dart:math';
 import 'dart:ui';
 
 import 'package:budgie/blocs/budget_settings_bloc.dart';
@@ -229,7 +228,10 @@ class ReorderableList extends StatelessWidget {
               child: BlocProvider<ChooseColorCubit>(
                 create: (context) => ChooseColorCubit([category.color]),
                 child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 0.6.h, horizontal: 4.w),
+                  padding: EdgeInsets.symmetric(
+                    vertical: category.name == (isExpense ? "Other Expenses" : "Other Incomes") ? 1.4.h : 0.6.h,
+                    horizontal: 4.w,
+                  ),
                   child: Row(
                     children: [
                       Icon(Icons.drag_handle, size: 4.w, color: Centre.offWhite),

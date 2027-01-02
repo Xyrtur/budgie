@@ -94,7 +94,7 @@ class SpendingGraph extends StatelessWidget {
               color: Color(catInfo.color).withValues(
                 alpha: currYear - yearInfo.year <= 0 ? 1.0 : (1.0 - (currYear - yearInfo.year) * 0.2).clamp(0.2, 0.8),
               ),
-              dashArray: yearInfo.year == currYear ? null : [4, 3 + (currYear - yearInfo.year) * 3],
+              dashArray: yearInfo.year == currYear ? null : [4, 3 + (currYear - yearInfo.year) * 5],
               isStrokeCapRound: true,
               barWidth: 2.5,
               spots: [for (int i = 0; i < 12; i++) FlSpot(i.toDouble(), catInfo.monthTotals[i] / 100)],
@@ -107,7 +107,7 @@ class SpendingGraph extends StatelessWidget {
             color: Centre.primaryColor.withValues(
               alpha: currYear - yearInfo.year <= 0 ? 1.0 : (1.0 - (currYear - yearInfo.year) * 0.2).clamp(0.2, 0.8),
             ),
-            dashArray: yearInfo.year == currYear ? null : [4, 3 + (currYear - yearInfo.year) * 3],
+            dashArray: yearInfo.year == currYear ? null : [4, 3 + (currYear - yearInfo.year) * 5],
             isStrokeCapRound: true,
             barWidth: 2.5,
             spots: [for (int i = 0; i < 12; i++) FlSpot(i.toDouble(), yearInfo.totalExpenses[i] / 100)],
@@ -115,21 +115,30 @@ class SpendingGraph extends StatelessWidget {
         );
       }
     }
-    final maxValue = categoriesToggled.values.every((val) => !val)
-        ? 0.0
-        : (yeartotals
-                      .expand((y) => y.categoryTotals.values)
-                      .where((c) => categoriesToggled[c.name]!)
-                      .expand((c) => c.monthTotals)
-                      .reduce((a, b) => a > b ? a : b))
-                  .toDouble() /
-              100;
+
+    // Set maximum value for chart intervals
+    double maxValue;
+    if (categoriesToggled["Total Expenses"]!) {
+      maxValue = yeartotals.isEmpty
+          ? 0
+          : (yeartotals.expand((y) => y.totalExpenses).reduce((a, b) => a > b ? a : b)).toDouble() / 100;
+    } else {
+      maxValue = categoriesToggled.values.every((val) => !val) || yeartotals.isEmpty
+          ? 0.0
+          : (yeartotals
+                        .expand((y) => y.categoryTotals.values)
+                        .where((c) => categoriesToggled[c.name]!)
+                        .expand((c) => c.monthTotals)
+                        .reduce((a, b) => a > b ? a : b))
+                    .toDouble() /
+                100;
+    }
 
     return Padding(
       padding: isPortrait ? EdgeInsets.zero : EdgeInsets.only(bottom: 2.h, left: 1.w, top: 1.h),
       child: Stack(
         children: [
-          categoriesToggled.values.every((val) => !val)
+          categoriesToggled.values.every((val) => !val) || yeartotals.isEmpty
               ? Container(
                   margin: EdgeInsets.only(left: 9.5.w, bottom: 3.h),
                   decoration: BoxDecoration(
@@ -152,10 +161,19 @@ class SpendingGraph extends StatelessWidget {
                         getTooltipColor: (touchedSpot) => Centre.bgColor.withValues(alpha: 0.8),
                         getTooltipItems: (List<LineBarSpot> touchedSpots) {
                           return touchedSpots.map((spot) {
-                            final String categoryName = (categories.keys.toList()
-                              ..sort(
-                                (a, b) => categories[a]!.position.compareTo(categories[b]!.position),
-                              ))[spot.barIndex % categories.entries.length];
+                            List<String> sortedCategories = categoriesToggled["Total Expenses"]!
+                                ? ["Total Expenses"]
+                                : [];
+                            final sortedSublist =
+                                categories.values
+                                    .where(
+                                      (category) =>
+                                          category.name != "Total Expenses" && categoriesToggled[category.name]!,
+                                    )
+                                    .toList()
+                                  ..sort((a, b) => a.position.compareTo(b.position));
+                            sortedCategories.addAll(sortedSublist.map((e) => e.name));
+                            final categoryName = sortedCategories[spot.barIndex % categories.entries.length];
 
                             return LineTooltipItem(
                               categoriesToggled.values.where((value) => value).length == 1 ? '' : '$categoryName: ',

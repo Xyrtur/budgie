@@ -34,7 +34,9 @@ class BudgetPlanningPage extends StatelessWidget {
                 child: BlocBuilder<BudgetSettingsBloc, BudgetSettingsState>(
                   buildWhen: (previous, current) => current is BudgetPeriodOpened || current is NoBudgetsAvailable,
                   builder: (_, budgetPeriodState) {
-                    BudgetPeriodInfo periodInfo = (budgetPeriodState as BudgetPeriodOpened).periodInfo;
+                    BudgetPeriodInfo? periodInfo = budgetPeriodState is NoBudgetsAvailable
+                        ? null
+                        : (budgetPeriodState as BudgetPeriodOpened).periodInfo;
 
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
@@ -57,8 +59,8 @@ class BudgetPlanningPage extends StatelessWidget {
                           )
                         else ...[
                           DateRangeDropDownMenu(
-                            initialDateSelected: budgetPeriodState.periodInfo.info,
-                            availablePeriods: budgetPeriodState.availablePeriods,
+                            initialDateSelected: periodInfo!.info,
+                            availablePeriods: (budgetPeriodState as BudgetPeriodOpened).availablePeriods,
                           ),
 
                           SizedBox(height: 2.h),
@@ -129,7 +131,12 @@ class BudgetPlanningPage extends StatelessWidget {
                           SizedBox(height: 4.h),
 
                           Text("Category Limits", style: Centre.titleText),
-                          SizedBox(height: 3.h),
+                          SizedBox(height: 0.5.h),
+                          Text(
+                            "For no limit, leave at zero",
+                            style: Centre.listText.copyWith(fontSize: 14.sp, fontStyle: FontStyle.italic),
+                          ),
+                          SizedBox(height: 2.h),
                           BlocListener<BudgetSettingsBloc, BudgetSettingsState>(
                             listener: (context, state) {
                               if (state is BudgetPeriodOpened) {
@@ -138,28 +145,28 @@ class BudgetPlanningPage extends StatelessWidget {
 
                                 // Reset FixedLabelsAndCostsCubit
                                 List<String> newList = [];
-                                for (FixedCostLimit fixedCost in periodInfo.fixedCostLimits) {
+                                for (FixedCostLimit fixedCost in periodInfo!.fixedCostLimits) {
                                   newList.addAll([fixedCost.name, (fixedCost.limit / 100).toStringAsFixed(2)]);
                                 }
                                 context.read<FixedLabelsAndCostsCubit>().updateList(newList);
 
                                 // Reset FixedCostFieldKeysCubit
                                 List<GlobalKey<FixedFormFieldRowState>> newFixedKeysList = [];
-                                for (int i = 0; i < periodInfo.fixedCostLimits.length; i++) {
+                                for (int i = 0; i < periodInfo!.fixedCostLimits.length; i++) {
                                   newFixedKeysList.add(GlobalKey<FixedFormFieldRowState>());
                                 }
                                 context.read<FixedCostFieldKeysCubit>().updateList(newFixedKeysList);
 
                                 // Reset CategoryBoxKeysCubit
                                 List<GlobalKey<CategoryBoxState>> newCatKeysList = [];
-                                for (int i = 0; i < periodInfo.categoryLimitCosts.length; i++) {
+                                for (int i = 0; i < periodInfo!.categoryLimitCosts.length; i++) {
                                   newCatKeysList.add(GlobalKey<CategoryBoxState>());
                                 }
                                 context.read<CategoryBoxKeysCubit>().updateList(newCatKeysList);
 
                                 // Reset CategoryBoxTextsCubit
                                 Map<String, String> newMap = {};
-                                for (CategoryLimit categoryLimit in periodInfo.categoryLimitCosts) {
+                                for (CategoryLimit categoryLimit in periodInfo!.categoryLimitCosts) {
                                   newMap[categoryLimit.name] = (categoryLimit.limit / 100).toStringAsFixed(2);
                                 }
                                 context.read<CategoryBoxTextsCubit>().resetMap(newMap);
@@ -208,7 +215,7 @@ class BudgetPlanningPage extends StatelessWidget {
                                 context.read<BudgetSettingsBloc>().add(
                                   BudgetInfoActualSave(
                                     BudgetPeriodInfo(
-                                      info: periodInfo.info,
+                                      info: periodInfo!.info,
                                       fixedCostLimits: newFixedCosts,
                                       categoryLimitCosts: newCategoryLimits,
                                     ),
@@ -236,10 +243,11 @@ class BudgetPlanningPage extends StatelessWidget {
                                       spacing: 3.w,
                                       runSpacing: 5.h,
                                       children: [
-                                        for (int i = 0; i < periodInfo.categoryLimitCosts.length; i++)
+                                        for (int i = 0; i < periodInfo!.categoryLimitCosts.length; i++)
                                           CategoryBox(
-                                            textFieldKey: categoryBoxKeys[i],
-                                            categoryLimitInfo: periodInfo.categoryLimitCosts[i],
+                                            key: categoryBoxKeys[i],
+
+                                            categoryLimitInfo: periodInfo!.categoryLimitCosts[i],
                                           ),
                                       ],
                                     );

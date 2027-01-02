@@ -74,7 +74,6 @@ class MonthlySpendingOverview extends StatelessWidget {
             List<CategoryTransactions> sortedExpenseCategories = sortedCategories
                 .where((cat) => cat.category.isExpense)
                 .toList();
-            double perDollarWidth = state.perDollarWidth;
             return Padding(
               padding: EdgeInsetsGeometry.symmetric(vertical: 4.h, horizontal: 4.w),
               child: Column(
@@ -122,14 +121,14 @@ class MonthlySpendingOverview extends StatelessWidget {
                               )
                             : BarGraphBoxes(month: monthInfo.month),
 
-                        SizedBox(height: monthInfo.totalLimit == 0 ? 1.h : 3.h),
+                        SizedBox(height: monthInfo.totalLimit == 0 ? 1.h : 2.h),
 
                         Padding(
                           padding: EdgeInsetsGeometry.symmetric(horizontal: 2.w),
                           child: monthInfo.totalLimit == 0
                               ? SizedBox()
                               : Text(
-                                  "\$${(monthInfo.totalLimit - monthInfo.totalExpenses).clamp(0, double.infinity).toStringAsFixed(2)} remaining",
+                                  "\$${((monthInfo.totalLimit - monthInfo.totalExpenses) / 100).clamp(0, double.infinity).toStringAsFixed(2)} remaining",
                                   style: Centre.listText.copyWith(fontSize: 14.5.sp, color: Colors.lightGreen),
                                 ),
                         ),
@@ -326,6 +325,7 @@ class MonthlySpendingOverview extends StatelessWidget {
                             );
                           },
                         ),
+                        SizedBox(height: 10.h),
                       ],
                     ),
                   ),

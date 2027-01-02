@@ -1,3 +1,4 @@
+import 'package:budgie/blocs/settings_bloc.dart';
 import 'package:budgie/models/graph_totals.dart';
 import 'package:budgie/models/transaction_models.dart';
 import 'package:budgie/utils/centre.dart';
@@ -52,24 +53,37 @@ class OverviewBlocCategoriesUpdated extends SpendingOverviewEvent {}
 class BudgetPeriodsUpdated extends SpendingOverviewEvent {}
 
 abstract class SpendingOverviewState extends Equatable {
-  const SpendingOverviewState();
+  final int startTxnYear;
+  final int finalTxnYear;
+  const SpendingOverviewState(this.startTxnYear, this.finalTxnYear);
   @override
-  List<Object> get props => [];
+  List<Object> get props => [startTxnYear, finalTxnYear];
 }
 
 class ListOverviewState extends SpendingOverviewState {
   final List<MonthTransactions> monthTransactions;
   final double perDollarWidth;
+
   final int yearSelected;
-  const ListOverviewState(this.monthTransactions, this.yearSelected, this.perDollarWidth);
+  const ListOverviewState(
+    this.monthTransactions,
+    this.yearSelected,
+    this.perDollarWidth,
+    super.startTxnYear,
+    super.finalTxnYear,
+  );
 
   @override
-  List<Object> get props => [monthTransactions, yearSelected];
+  List<Object> get props => [...super.props, monthTransactions, yearSelected];
 }
 
-class ListLoadingState extends SpendingOverviewState {}
+class ListLoadingState extends SpendingOverviewState {
+  const ListLoadingState(super.startTxnYear, super.finalTxnYear);
+}
 
-class GraphLoadingState extends SpendingOverviewState {}
+class GraphLoadingState extends SpendingOverviewState {
+  const GraphLoadingState(super.startTxnYear, super.finalTxnYear);
+}
 
 class GraphOverviewState extends SpendingOverviewState {
   final Map<int, YearTotals> yearTotals;
@@ -77,26 +91,70 @@ class GraphOverviewState extends SpendingOverviewState {
   final Map<String, bool> categoriesToggled;
   final Map<String, Category> categories;
 
-  const GraphOverviewState(this.yearTotals, this.yearsSelected, this.categoriesToggled, this.categories);
+  const GraphOverviewState(
+    this.yearTotals,
+    this.yearsSelected,
+    this.categoriesToggled,
+    this.categories,
+    super.startTxnYear,
+    super.finalTxnYear,
+  );
 
   @override
-  List<Object> get props => [yearTotals, yearsSelected, categoriesToggled];
+  List<Object> get props => [...super.props, yearTotals, yearsSelected, categoriesToggled];
 }
 
 class SpendingOverviewBloc extends Bloc<SpendingOverviewEvent, SpendingOverviewState> {
   final BudgieDatabase db;
   int currentYearListView = DateTime.now().year;
+  int startingYear = DateTime.now().year - 1;
+  int finalYear = DateTime.now().year + 1;
   Map<int, bool> togglableYears = {DateTime.now().year: true};
   Map<String, bool> categoriesToggled = {};
   Map<String, Category> categories = {};
 
   Future<void> refresh(Emitter<SpendingOverviewState> emit) async {
     final currentState = state;
+    startingYear = (await db.getFirstTxnDate())?.year ?? DateTime.now().year;
+    finalYear = (await db.getLastTxnDate())?.year ?? DateTime.now().year;
     if (currentState is ListOverviewState) {
       final monthTransactions = await db.fetchTransactionsForYear(currentYearListView);
-      emit(ListOverviewState(monthTransactions, currentYearListView, calculatePerDollarLength(monthTransactions)));
+      startingYear = (await db.getFirstTxnDate())?.year ?? DateTime.now().year;
+      finalYear = (await db.getLastTxnDate())?.year ?? DateTime.now().year;
+      emit(
+        ListOverviewState(
+          monthTransactions,
+          currentYearListView,
+          calculatePerDollarLength(monthTransactions),
+          startingYear,
+          finalYear,
+        ),
+      );
     } else if (currentState is GraphOverviewState) {
-      emit(GraphOverviewState(await db.fetchTransactionsForGraphview(yearsSelected: yearsSelected()), togglableYears, categoriesToggled, categories));
+      List<Category> expenseCategories = (await db.fetchCategories()).where((category) => category.isExpense).toList();
+      categoriesToggled = {for (final category in expenseCategories) category.name: true};
+      categories = {for (final category in expenseCategories) category.name: category};
+      categoriesToggled.addAll({"Total Expenses": false});
+      categories.addAll({
+        "Total Expenses": Category(
+          id: 999,
+          name: "Total Expenses",
+          color: Centre.primaryColor.toARGB32(),
+          position: 0,
+          isExpense: true,
+          isArchived: false,
+        ),
+      });
+      emit(
+        GraphOverviewState(
+          await db.fetchTransactionsForGraphview(yearsSelected: yearsSelected()),
+          togglableYears,
+          categoriesToggled,
+          categories,
+          startingYear,
+          finalYear,
+        ),
+      );
     }
   }
 
@@ -135,10 +193,16 @@ class SpendingOverviewBloc extends Bloc<SpendingOverviewEvent, SpendingOverviewS
   }
 
   List<int> yearsSelected() => togglableYears.entries.where((entry) => entry.value).map((entry) => entry.key).toList();
+  // little bloc injection to let the app know if it needs to refresh the account balance in the spending header
+  final SettingsBloc settingsBloc;
 
-  SpendingOverviewBloc({required this.db}) : super(ListLoadingState()) {
+  SpendingOverviewBloc({required this.db, required SettingsBloc settingsBloc})
+    : settingsBloc = settingsBloc,
+      super(ListLoadingState(0, 0)) {
     // Start user on current year's listview
     on<SpendingOverviewInitiate>((event, emit) async {
+      startingYear = (await db.getFirstTxnDate())?.year ?? DateTime.now().year;
+      finalYear = (await db.getLastTxnDate())?.year ?? DateTime.now().year;
       final monthTransactions = await db.fetchTransactionsForYear(currentYearListView);
       List<Category> expenseCategories = (await db.fetchCategories()).where((category) => category.isExpense).toList();
       categoriesToggled = {for (final category in expenseCategories) category.name: true};
@@ -155,11 +219,21 @@ class SpendingOverviewBloc extends Bloc<SpendingOverviewEvent, SpendingOverviewS
         ),
       });
 
-      emit(ListOverviewState(monthTransactions, currentYearListView, calculatePerDollarLength(monthTransactions)));
+      emit(
+        ListOverviewState(
+          monthTransactions,
+          currentYearListView,
+          calculatePerDollarLength(monthTransactions),
+          startingYear,
+          finalYear,
+        ),
+      );
     });
 
     on<TxnAddEdit>((event, emit) async {
-      await db.addEditTransaction(event.txn);
+      bool updateAcctBalance = await db.addEditTransaction(event.txn);
+      if (updateAcctBalance) settingsBloc.add(RefreshAccountBalance());
+
       await refresh(emit);
     });
 
@@ -171,7 +245,15 @@ class SpendingOverviewBloc extends Bloc<SpendingOverviewEvent, SpendingOverviewS
     on<ListOverviewYearChange>((event, emit) async {
       currentYearListView = event.year;
       final monthTransactions = await db.fetchTransactionsForYear(currentYearListView);
-      emit(ListOverviewState(monthTransactions, currentYearListView, calculatePerDollarLength(monthTransactions)));
+      emit(
+        ListOverviewState(
+          monthTransactions,
+          currentYearListView,
+          calculatePerDollarLength(monthTransactions),
+          startingYear,
+          finalYear,
+        ),
+      );
     });
 
     on<GraphOverviewUpdateTogglableYears>((event, emit) async {
@@ -181,29 +263,77 @@ class SpendingOverviewBloc extends Bloc<SpendingOverviewEvent, SpendingOverviewS
         newMap[year] = togglableYears[year] ?? false;
       }
       togglableYears = newMap;
-      emit(GraphOverviewState(await db.fetchTransactionsForGraphview(yearsSelected: yearsSelected()), togglableYears, categoriesToggled, categories));
+      emit(
+        GraphOverviewState(
+          await db.fetchTransactionsForGraphview(yearsSelected: yearsSelected()),
+          togglableYears,
+          categoriesToggled,
+          categories,
+          startingYear,
+          finalYear,
+        ),
+      );
     });
 
     on<GraphOverviewToggleYear>((event, emit) async {
       togglableYears[event.year] = !togglableYears[event.year]!;
-      emit(GraphOverviewState(await db.fetchTransactionsForGraphview(yearsSelected: yearsSelected()), togglableYears, categoriesToggled, categories));
+      emit(
+        GraphOverviewState(
+          await db.fetchTransactionsForGraphview(yearsSelected: yearsSelected()),
+          togglableYears,
+          categoriesToggled,
+          categories,
+          startingYear,
+          finalYear,
+        ),
+      );
     });
 
     on<ListToGraphToggle>((event, emit) async {
       final currentState = state;
+      Map<int, bool> newMap = {};
+      newMap[currentYearListView] = true;
+
+      togglableYears = newMap;
       if (currentState is ListOverviewState) {
         emit(
-          GraphOverviewState(await db.fetchTransactionsForGraphview(yearsSelected: yearsSelected()), togglableYears, categoriesToggled, categories),
+          GraphOverviewState(
+            await db.fetchTransactionsForGraphview(yearsSelected: yearsSelected()),
+            togglableYears,
+            categoriesToggled,
+            categories,
+            startingYear,
+            finalYear,
+          ),
         );
       } else if (currentState is GraphOverviewState) {
         final monthTransactions = await db.fetchTransactionsForYear(currentYearListView);
-        emit(ListOverviewState(monthTransactions, currentYearListView, calculatePerDollarLength(monthTransactions)));
+        emit(
+          ListOverviewState(
+            monthTransactions,
+            currentYearListView,
+            calculatePerDollarLength(monthTransactions),
+            startingYear,
+            finalYear,
+          ),
+        );
       }
     });
 
     on<GraphOverviewToggleCategory>((event, emit) {
-      categoriesToggled[event.categoryName] = !categoriesToggled[event.categoryName]!;
-      emit(GraphOverviewState((state as GraphOverviewState).yearTotals, togglableYears, categoriesToggled, categories));
+      final newMap = {...categoriesToggled};
+      newMap[event.categoryName] = !newMap[event.categoryName]!;
+      categoriesToggled = newMap;
+      emit(
+        GraphOverviewState(
+          (state as GraphOverviewState).yearTotals,
+          togglableYears,
+          newMap,
+          categories,
+          startingYear,
+          finalYear,
+        ),
+      );
     });
 
     on<IncludeFixedCostsToggle>((event, emit) async {

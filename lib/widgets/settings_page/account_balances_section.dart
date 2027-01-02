@@ -1,5 +1,3 @@
-// ignore_for_file: must_be_immutable
-
 import 'dart:ui';
 
 import 'package:budgie/blocs/cubits.dart';
@@ -15,11 +13,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
 
 class AccountBalancesSection extends StatelessWidget {
-  AccountBalancesSection({super.key, required this.formKey});
   final GlobalKey<FormState> formKey;
-
-  // Defined inside of EditingSavingsTextField
-  late TextEditingController controller;
+  final TextEditingController controller;
+  const AccountBalancesSection({super.key, required this.formKey, required this.controller});
 
   @override
   Widget build(BuildContext context) {
@@ -76,12 +72,12 @@ class AccountBalancesSection extends StatelessWidget {
                         index: index,
                         key: ValueKey(account),
                         child: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 7.w),
+                          padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 5.w),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(Icons.drag_handle, size: 4.w, color: Centre.offWhite),
-                              SizedBox(width: 7.w),
+                              SizedBox(width: 2.w),
 
                               Material(
                                 color: Colors.transparent,
@@ -104,7 +100,7 @@ class AccountBalancesSection extends StatelessWidget {
                                 ),
                               ),
                               SizedBox(width: 5.w),
-                              editingState.name == account.name && editingState.isEditingName == true
+                              editingState.name == account.name && editingState.isEditingName
                                   ? EditingSavingsTextField(
                                       previousText: account.name,
                                       existingAccountNames: settingsState.accounts.map((item) => item.name).toList()
@@ -114,58 +110,51 @@ class AccountBalancesSection extends StatelessWidget {
                                   : Expanded(
                                       child: GestureDetector(
                                         onTap: () {
-                                          if (formKey.currentState!.validate()) {
+                                          if (editingState.isEditingName &&
+                                              editingState.name == account.name &&
+                                              formKey.currentState!.validate()) {
                                             context.read<SettingsBloc>().add(
                                               AddEditAccount(
                                                 account: AccountBalancesCompanion(
                                                   id: Value(account.id),
-                                                  name: editingState.isEditingName
-                                                      ? Value(controller.text)
-                                                      : Value.absent(),
-                                                  total: !editingState.isEditingName
-                                                      ? Value((double.parse(controller.text) * 100).round())
-                                                      : Value.absent(),
+                                                  name: Value(controller.text),
+                                                  total: Value.absent(),
                                                 ),
                                               ),
                                             );
-                                            context.read<EditingSavingsTextsCubit>().selectText(account.name, true);
                                           }
+                                          context.read<EditingSavingsTextsCubit>().selectText(account.name, true);
                                         },
                                         child: Text(account.name, style: Centre.listText),
                                       ),
                                     ),
-                              SizedBox(width: 2.w),
+                              SizedBox(width: 3.w),
                               editingState.name == account.name && editingState.isEditingName == false
                                   ? EditingSavingsTextField(
                                       previousText: (account.total / 100).toStringAsFixed(2),
                                       controller: controller,
                                     )
-                                  : Expanded(
-                                      child: GestureDetector(
-                                        onTap: () {
-                                          if (formKey.currentState!.validate()) {
-                                            context.read<SettingsBloc>().add(
-                                              AddEditAccount(
-                                                account: AccountBalancesCompanion(
-                                                  id: Value(account.id),
-                                                  name: editingState.isEditingName
-                                                      ? Value(controller.text)
-                                                      : Value.absent(),
-                                                  total: !editingState.isEditingName
-                                                      ? Value((double.parse(controller.text) * 100).round())
-                                                      : Value.absent(),
-                                                ),
+                                  : GestureDetector(
+                                      onTap: () {
+                                        if (editingState.isEditingName &&
+                                            editingState.name == account.name &&
+                                            formKey.currentState!.validate()) {
+                                          context.read<SettingsBloc>().add(
+                                            AddEditAccount(
+                                              account: AccountBalancesCompanion(
+                                                id: Value(account.id),
+                                                name: Value(controller.text),
+                                                total: Value.absent(),
                                               ),
-                                            );
-
-                                            context.read<EditingSavingsTextsCubit>().selectText(account.name, false);
-                                          }
-                                        },
-                                        child: Text(
-                                          "\$ ${(account.total / 100).toStringAsFixed(2)}",
-                                          style: Centre.listText,
-                                          textAlign: TextAlign.end,
-                                        ),
+                                            ),
+                                          );
+                                        }
+                                        context.read<EditingSavingsTextsCubit>().selectText(account.name, false);
+                                      },
+                                      child: Text(
+                                        "\$ ${(account.total / 100).toStringAsFixed(2)}",
+                                        style: Centre.listText,
+                                        textAlign: TextAlign.end,
                                       ),
                                     ),
                               SizedBox(width: 5.w),
@@ -186,7 +175,8 @@ class AccountBalancesSection extends StatelessWidget {
                                               ),
                                             ),
                                           );
-                                          context.read<EditingSavingsTextsCubit>().selectText("", false);
+                                          context.read<EditingSavingsTextsCubit>().selectText("New Account", false);
+                                          controller.clear();
                                         }
                                       },
                                       child: Icon(Icons.check, size: 5.w, color: Centre.primaryColor),
@@ -199,15 +189,29 @@ class AccountBalancesSection extends StatelessWidget {
                                             return BlocProvider.value(
                                               value: context.read<SettingsBloc>(),
                                               child: DeleteConfirmationDialog(
-                                                type: DeletingFrom.transactions,
+                                                type: DeletingFrom.accountBalances,
                                                 id: account.id,
                                               ),
                                             );
                                           },
                                         );
+                                        context.read<EditingSavingsTextsCubit>().selectText("New Account", false);
                                       },
                                       child: Icon(Icons.delete, size: 5.w, color: Centre.primaryColor),
                                     ),
+                              editingState.name == account.name
+                                  ? Padding(
+                                      padding: EdgeInsets.only(left: 3.w),
+                                      child: CustomIconButton(
+                                        onTap: () {
+                                          context.read<SettingsBloc>().add(DeleteAccount(id: account.id));
+                                          context.read<EditingSavingsTextsCubit>().selectText("New Account", false);
+                                          controller.clear();
+                                        },
+                                        child: Icon(Icons.close, size: 5.w, color: Centre.primaryColor),
+                                      ),
+                                    )
+                                  : SizedBox(),
                             ],
                           ),
                         ),
@@ -221,22 +225,26 @@ class AccountBalancesSection extends StatelessWidget {
                     },
                   ),
 
-                  CustomIconButton(
-                    onTap: () {
-                      context.read<SettingsBloc>().add(
-                        AddEditAccount(
-                          account: AccountBalancesCompanion(
-                            name: Value(""),
-                            total: Value(0),
-                            isExpenseAccount: Value(false),
-                            position: Value(settingsState.accounts.last.position + 1),
-                          ),
-                        ),
-                      );
-                      context.read<EditingSavingsTextsCubit>().selectText("", true);
-                    },
-                    child: Icon(Icons.add, size: 5.w, color: Centre.primaryColor),
-                  ),
+                  !editingState.isEditingName && editingState.name == "New Account"
+                      ? CustomIconButton(
+                          onTap: () {
+                            context.read<SettingsBloc>().add(
+                              AddEditAccount(
+                                account: AccountBalancesCompanion(
+                                  name: Value("New Account"),
+                                  total: Value(0),
+                                  isExpenseAccount: Value(false),
+                                  position: Value(
+                                    settingsState.accounts.isEmpty ? 0 : settingsState.accounts.last.position + 1,
+                                  ),
+                                ),
+                              ),
+                            );
+                            context.read<EditingSavingsTextsCubit>().selectText("New Account", true);
+                          },
+                          child: Icon(Icons.add, size: 5.w, color: Centre.primaryColor),
+                        )
+                      : SizedBox(),
                   BlocBuilder<SettingsBloc, SettingsState>(
                     builder: (_, settingsState) {
                       return GestureDetector(
@@ -292,13 +300,14 @@ class EditingSavingsTextField extends StatefulWidget {
 }
 
 class _EditingSavingsTextFieldState extends State<EditingSavingsTextField> {
-  final focusNode = FocusNode();
+  late final FocusNode focusNode;
 
   @override
   void initState() {
     super.initState();
     widget.controller = TextEditingController();
     widget.controller.text = widget.previousText;
+    focusNode = FocusNode();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       focusNode.requestFocus();
     });
@@ -307,7 +316,7 @@ class _EditingSavingsTextFieldState extends State<EditingSavingsTextField> {
   @override
   void dispose() {
     focusNode.dispose();
-    widget.controller.dispose();
+    widget.controller.clear();
     super.dispose();
   }
 

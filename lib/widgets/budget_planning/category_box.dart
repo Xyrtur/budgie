@@ -6,10 +6,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sizer/sizer.dart';
 
 class CategoryBox extends StatefulWidget {
-  final GlobalKey<CategoryBoxState> textFieldKey;
   final CategoryLimit categoryLimitInfo;
 
-  const CategoryBox({super.key, required this.textFieldKey, required this.categoryLimitInfo});
+  const CategoryBox({super.key, required this.categoryLimitInfo});
 
   @override
   State<CategoryBox> createState() => CategoryBoxState();
@@ -35,6 +34,11 @@ class CategoryBoxState extends State<CategoryBox> {
     focusNode.addListener(() {
       if (!focusNode.hasFocus) {
         updateBudgetTotal(double.tryParse(controller.text) ?? 0);
+      } else {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !focusNode.hasFocus) return;
+          controller.selection = TextSelection(baseOffset: 0, extentOffset: controller.text.length);
+        });
       }
     });
   }
@@ -52,7 +56,7 @@ class CategoryBoxState extends State<CategoryBox> {
       width: 28.w,
       padding: EdgeInsets.all(3.w),
       decoration: BoxDecoration(
-        color: Centre.cardColor,
+        color: widget.categoryLimitInfo.isArchived ? Color.fromARGB(255, 33, 34, 39) : Centre.cardColor,
         borderRadius: BorderRadius.circular(6),
 
         boxShadow: [BoxShadow(color: Centre.shadowbgColor, offset: Offset(0, 2), blurRadius: 6, spreadRadius: 0)],
@@ -60,24 +64,37 @@ class CategoryBoxState extends State<CategoryBox> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          widget.categoryLimitInfo.isArchived
+              ? Padding(
+                  padding: EdgeInsets.only(bottom: 0.5.h),
+                  child: Text(
+                    "Archived",
+                    textAlign: TextAlign.center,
+                    style: Centre.listText.copyWith(fontSize: 14.sp, fontStyle: FontStyle.italic),
+                  ),
+                )
+              : SizedBox(),
           Container(
             alignment: Alignment.center,
             padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.5.h),
             decoration: BoxDecoration(
-              color: Centre.cardColor,
+              color: widget.categoryLimitInfo.isArchived ? Color.fromARGB(255, 33, 34, 39) : Centre.cardColor,
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
-                color: Color.lerp(const Color(0xff363B56), Color(widget.categoryLimitInfo.color), 0.4)!,
+                color: widget.categoryLimitInfo.isArchived
+                    ? Colors.grey
+                    : Color.lerp(const Color(0xff363B56), Color(widget.categoryLimitInfo.color), 0.4)!,
               ),
             ),
 
             child: Text(widget.categoryLimitInfo.name),
           ),
-          //TODO: use isArchived to make the box look grayed out and fix up text aesthetic
           widget.categoryLimitInfo.isArchived
-              ? Text("\$ $previousCost")
+              ? Padding(
+                  padding: EdgeInsets.only(bottom: 0.5.h, top: 1.5.h),
+                  child: Text("\$$previousCost", textAlign: TextAlign.center),
+                )
               : TextFormField(
-                  key: widget.textFieldKey,
                   controller: controller,
                   focusNode: focusNode,
                   textAlign: TextAlign.center,
@@ -87,6 +104,7 @@ class CategoryBoxState extends State<CategoryBox> {
                       '\$ ',
                       style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 14),
                     ),
+                    hintText: "0.00",
                     prefixIconConstraints: BoxConstraints(minWidth: 0, minHeight: 0),
                   ),
                   onFieldSubmitted: (value) {

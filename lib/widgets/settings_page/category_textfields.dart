@@ -62,6 +62,8 @@ class _CategoryTextFieldState extends State<CategoryTextField> {
             return 'Too long';
           } else if (widget.existingCategories.contains(text)) {
             return 'Category already exists';
+          } else if (text == "Total Expenses") {
+            return 'Invalid option. Exists inherently in app.';
           } else if (context.read<ChooseColorCubit>().state.isEmpty) {
             return 'No color chosen';
           }

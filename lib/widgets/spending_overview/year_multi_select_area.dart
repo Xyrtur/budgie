@@ -49,8 +49,6 @@ class _YearMultiSelectAreaState extends State<YearMultiSelectArea> {
                     BlocProvider.value(value: context.read<SettingsBloc>()),
                   ],
                   child: MultiYearPickerDialog(
-                    startYear: 2025,
-                    endYear: 2035,
                     initialYears: widget.yearsSelected.keys.toList(), // pre-selected items
                     isPortrait: widget.isPortrait,
                   ),

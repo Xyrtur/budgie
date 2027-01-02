@@ -17,7 +17,8 @@ class SpendingListviewHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<SettingsBloc, SettingsState>(
-      buildWhen: (previous, current) => current is SettingsTogglesUpdated,
+      buildWhen: (previous, current) =>
+          current is SettingsTogglesUpdated || current is SettingsInitial || current is SettingsAccountBalancesUpdated,
       builder: (_, settingsState) {
         return Material(
           color: Colors.transparent,
@@ -52,9 +53,7 @@ class SpendingListviewHeader extends StatelessWidget {
                               BlocProvider<SpendingOverviewBloc>.value(value: context.read<SpendingOverviewBloc>()),
                             ],
                             child: YearPickerMenu(
-                              startYear: DateTime.now().year - 1,
-                              endYear: DateTime.now().year + 1,
-                              initialYear: DateTime.now().year,
+                              initialYear: context.read<SpendingOverviewBloc>().currentYearListView,
                             ),
                           ),
                           Spacer(),
@@ -85,10 +84,7 @@ class SpendingListviewHeader extends StatelessWidget {
                                                 ),
                                               )
                                             else
-                                              for (AccountBalance acc
-                                                  in settingsState.accounts
-                                                      .where((acc) => acc.isExpenseAccount)
-                                                      .toList())
+                                              for (AccountBalance acc in settingsState.accounts.toList())
                                                 Column(
                                                   mainAxisSize: MainAxisSize.min,
                                                   children: [
@@ -100,7 +96,7 @@ class SpendingListviewHeader extends StatelessWidget {
                                                     ),
 
                                                     Text(
-                                                      "\$${numberFormat.format((acc.total / 100).toStringAsFixed(2))}",
+                                                      "\$${numberFormat.format((acc.total / 100))}",
                                                       style: Centre.titleText.copyWith(
                                                         fontWeight: FontWeight.w400,
                                                         color: Centre.offWhite,
